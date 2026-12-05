@@ -57,5 +57,7 @@ cp trends_injector.js dist/trends_injector.js
 rm -f dist/.trunk-lock
 rm -rf dist/icons
 cp -r icons dist/icons
+rm -rf dist/updater
+cp -r updater dist/updater
 
 echo "Build complete: $SCRIPT_DIR/dist"

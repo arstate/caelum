@@ -28,6 +28,9 @@ extern "C" {
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = getAppVersion)]
     fn js_get_app_version() -> String;
 
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = getPlatformOs)]
+    fn js_get_platform_os() -> Promise;
+
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = checkUpdates)]
     fn js_check_updates() -> Promise;
 
@@ -88,6 +91,14 @@ where
 
 pub fn get_app_version() -> String {
     js_get_app_version()
+}
+
+pub async fn get_platform_os() -> String {
+    JsFuture::from(js_get_platform_os())
+        .await
+        .ok()
+        .and_then(|v| v.as_string())
+        .unwrap_or_else(|| "linux".to_string())
 }
 
 pub async fn check_updates() -> Result<String, String> {

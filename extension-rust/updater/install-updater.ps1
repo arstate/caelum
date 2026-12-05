@@ -17,7 +17,14 @@ if ([string]::IsNullOrWhiteSpace($ExtensionId)) {
     throw "Extension ID is required."
 }
 
-$BatContent = "@echo off`r`npython -u `"$PyHost`" %*`r`n"
+$PyExe = "python"
+if (Get-Command py -ErrorAction SilentlyContinue) {
+    $PyExe = "py -3"
+} elseif (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+    throw "Python 3 is required. Install Python 3 from python.org or Microsoft Store first."
+}
+
+$BatContent = "@echo off`r`n$PyExe -u `"$PyHost`" %*`r`n"
 [System.IO.File]::WriteAllText($BatHost, $BatContent, [System.Text.Encoding]::ASCII)
 
 $ManifestObj = @{

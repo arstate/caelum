@@ -65,4 +65,9 @@ if (Test-Path "dist\icons") {
 }
 Copy-Item -Recurse "icons" "dist\icons" -Force
 
+if (Test-Path "dist\updater") {
+    Remove-Item -Recurse -Force "dist\updater"
+}
+Copy-Item -Recurse "updater" "dist\updater" -Force
+
 Write-Host "Build complete: $ScriptDir\dist"

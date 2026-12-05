@@ -179,11 +179,31 @@
       return '0.0.0';
     },
 
+    getPlatformOs: function () {
+      return new Promise((resolve) => {
+        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getPlatformInfo) {
+          chrome.runtime.getPlatformInfo((info) => {
+            if (chrome.runtime.lastError || !info || !info.os) {
+              resolve('linux');
+            } else {
+              resolve(info.os);
+            }
+          });
+          return;
+        }
+        const ua = (navigator.userAgent || '').toLowerCase();
+        if (ua.includes('mac')) resolve('mac');
+        else if (ua.includes('win')) resolve('win');
+        else resolve('linux');
+      });
+    },
+
     checkUpdates: async function () {
       const currentVersion =
         typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest
           ? chrome.runtime.getManifest().version || '0.0.0'
           : '0.0.0';
+      const os = await window.__extBridge.getPlatformOs();
       try {
         const res = await fetch('https://api.github.com/repos/arstate/caelum/releases/latest', {
           headers: { Accept: 'application/vnd.github+json' }
@@ -192,25 +212,36 @@
           return JSON.stringify({
             success: false,
             currentVersion,
-            error: 'No GitHub release published yet for arstate/caelum (push tag v2.0.0 first).'
+            os,
+            error: 'No GitHub release published yet for arstate/caelum.'
           });
         }
         if (!res.ok) {
           return JSON.stringify({
             success: false,
             currentVersion,
+            os,
             error: 'GitHub API HTTP ' + res.status
           });
         }
         const data = await res.json();
         const assets = Array.isArray(data.assets) ? data.assets : [];
-        const zipAsset = assets.find((a) =>
+        const zipAssets = assets.filter((a) =>
           a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.zip') && a.browser_download_url
         );
-        const downloadUrl = (zipAsset && zipAsset.browser_download_url) || data.zipball_url || '';
+        const osSuffix = os === 'mac' ? '-macos.zip' : os === 'win' ? '-windows.zip' : '-linux.zip';
+        const osAsset =
+          zipAssets.find((a) => a.name.toLowerCase().endsWith(osSuffix)) ||
+          zipAssets.find((a) => {
+            const n = a.name.toLowerCase();
+            return !n.endsWith('-macos.zip') && !n.endsWith('-windows.zip') && !n.endsWith('-linux.zip');
+          }) ||
+          zipAssets[0];
+        const downloadUrl = (osAsset && osAsset.browser_download_url) || data.zipball_url || '';
         return JSON.stringify({
           success: true,
           currentVersion,
+          os,
           tagName: data.tag_name || '',
           body: data.body || '',
           downloadUrl,
@@ -220,6 +251,7 @@
         return JSON.stringify({
           success: false,
           currentVersion,
+          os,
           error: (err && err.message) || 'Failed to check updates'
         });
       }

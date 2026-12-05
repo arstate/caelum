@@ -3,7 +3,8 @@ use serde::Deserialize;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::bridge::{
-    apply_native_update, check_updates, get_app_version, open_extensions_page, storage_set,
+    apply_native_update, check_updates, get_app_version, get_platform_os, open_extensions_page,
+    storage_set,
 };
 use crate::components::morph_dropdown::{DropdownOption, MorphDropdown};
 use crate::state::{AppState, Provider};
@@ -15,6 +16,9 @@ struct UpdateCheckResponse {
     #[serde(default)]
     current_version: String,
     #[serde(default)]
+    #[allow(dead_code)]
+    os: String,
+    #[serde(default)]
     tag_name: String,
     #[serde(default)]
     body: String,
@@ -24,6 +28,16 @@ struct UpdateCheckResponse {
     html_url: String,
     #[serde(default)]
     error: String,
+}
+
+fn os_display_label(os: &str) -> &'static str {
+    match os {
+        "mac" => "macOS",
+        "win" => "Windows",
+        "linux" => "Linux",
+        "cros" => "ChromeOS",
+        _ => "Desktop",
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -106,11 +120,17 @@ fn mask_key(k: &str) -> String {
 pub fn SettingsTab(state: AppState) -> impl IntoView {
     let new_key_input = RwSignal::new(String::new());
     let app_version = RwSignal::new(get_app_version());
+    let detected_os = RwSignal::new(String::from("..."));
     let checking_update = state.checking_update;
     let applying_update = state.applying_update;
     let update_info = RwSignal::new(Option::<UpdateInfo>::None);
     let update_error = state.update_error;
     let native_missing = state.native_missing;
+
+    spawn_local(async move {
+        let os = get_platform_os().await;
+        let _ = detected_os.try_set(os);
+    });
 
     let save_all = move || {
         let persisted = state.to_persisted();
@@ -332,13 +352,13 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                         <h2 class="card-title">"App Updates"</h2>
                     </div>
                     <span class="mono-xs muted tabular-nums">
-                        {move || format!("v{}", app_version.get())}
+                        {move || format!("v{} • {}", app_version.get(), os_display_label(&detected_os.get()))}
                     </span>
                 </div>
 
                 <div class="update-row">
                     <span class="card-subcopy">
-                        {move || format!("Installed: v{} (arstate/caelum)", app_version.get())}
+                        {move || format!("Installed: v{} ({})", app_version.get(), os_display_label(&detected_os.get()))}
                     </span>
                     <button
                         type="button"
@@ -487,14 +507,19 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                                         </button>
                                     </div>
                                 </div>
-                                {move || native_missing.get().then(|| view! {
-                                    <div class="update-hint">
-                                        "One-click updater not installed. Run "
-                                        <code>"updater/install-updater.sh"</code>
-                                        " (Mac/Linux) or "
-                                        <code>"updater/install-updater.ps1"</code>
-                                        " (Windows)."
-                                    </div>
+                                {move || native_missing.get().then(|| {
+                                    let os = detected_os.get();
+                                    let cmd = if os == "win" {
+                                        "powershell -ExecutionPolicy Bypass -File updater\\install-updater.ps1"
+                                    } else {
+                                        "bash updater/install-updater.sh"
+                                    };
+                                    view! {
+                                        <div class="update-hint">
+                                            {format!("One-click updater not installed ({}). Run: ", os_display_label(&os))}
+                                            <code>{cmd}</code>
+                                        </div>
+                                    }
                                 })}
                             </div>
                         }.into_any()

@@ -83,12 +83,37 @@ def find_manifest_root(extract_dir: Path) -> Path:
     raise ValueError("Release archive does not contain manifest.json")
 
 
+def detect_target_dir(script_dir: Path) -> Path:
+    parent = script_dir.parent
+    dist_dir = parent / "dist"
+    if dist_dir.is_dir():
+        return dist_dir
+    if (parent / "manifest.json").is_file():
+        return parent
+    return dist_dir
+
+
+def copy_tree_overwrite(src_dir: Path, dst_dir: Path) -> None:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for item in src_dir.iterdir():
+        if item.name == "updater":
+            continue
+        target = dst_dir / item.name
+        if item.is_dir():
+            if target.exists() and target.is_file():
+                target.unlink()
+            copy_tree_overwrite(item, target)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, target)
+
+
 def apply_update(download_url: str) -> None:
     validate_url(download_url)
 
     script_dir = Path(__file__).resolve().parent
-    dist_dir = script_dir.parent / "dist"
-    backup_dir = script_dir.parent / "dist.backup"
+    target_dir = detect_target_dir(script_dir)
+    backup_dir = script_dir.parent / f".{target_dir.name}.backup"
 
     with tempfile.TemporaryDirectory(prefix="caelum_upd_") as tmp:
         tmp_path = Path(tmp)
@@ -122,22 +147,34 @@ def apply_update(download_url: str) -> None:
         shutil.copytree(new_dist_src, staged_dir)
 
         if backup_dir.exists():
-            shutil.rmtree(backup_dir)
+            shutil.rmtree(backup_dir, ignore_errors=True)
 
-        moved_old = False
-        try:
-            if dist_dir.exists():
-                shutil.move(str(dist_dir), str(backup_dir))
-                moved_old = True
-            shutil.move(str(staged_dir), str(dist_dir))
-            if backup_dir.exists():
-                shutil.rmtree(backup_dir, ignore_errors=True)
-        except Exception:
-            if dist_dir.exists():
-                shutil.rmtree(dist_dir, ignore_errors=True)
-            if moved_old and backup_dir.exists():
-                shutil.move(str(backup_dir), str(dist_dir))
-            raise
+        if os.name == "nt":
+            if target_dir.exists():
+                copy_tree_overwrite(target_dir, backup_dir)
+            try:
+                copy_tree_overwrite(staged_dir, target_dir)
+                if backup_dir.exists():
+                    shutil.rmtree(backup_dir, ignore_errors=True)
+            except Exception:
+                if backup_dir.exists():
+                    copy_tree_overwrite(backup_dir, target_dir)
+                raise
+        else:
+            moved_old = False
+            try:
+                if target_dir.exists():
+                    shutil.move(str(target_dir), str(backup_dir))
+                    moved_old = True
+                shutil.move(str(staged_dir), str(target_dir))
+                if backup_dir.exists():
+                    shutil.rmtree(backup_dir, ignore_errors=True)
+            except Exception:
+                if target_dir.exists():
+                    shutil.rmtree(target_dir, ignore_errors=True)
+                if moved_old and backup_dir.exists():
+                    shutil.move(str(backup_dir), str(target_dir))
+                raise
 
 
 def main():
