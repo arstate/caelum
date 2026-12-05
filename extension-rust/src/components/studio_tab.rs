@@ -104,6 +104,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
             return;
         }
         state.is_busy.set(true);
+        state.busy_source.set(Some("scan"));
         state.status_text.set("Scraping...".to_string());
         state.status_error.set(false);
 
@@ -143,6 +144,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                 }
             }
             state.is_busy.set(false);
+            state.busy_source.set(None);
         });
     };
 
@@ -152,6 +154,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
             return;
         }
         state.is_busy.set(true);
+        state.busy_source.set(Some("upload"));
         state.status_text.set("Processing...".to_string());
 
         spawn_local(async move {
@@ -179,6 +182,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
             }
             state.status_text.set(format!("{} added", added));
             state.is_busy.set(false);
+            state.busy_source.set(None);
         });
     };
 
@@ -217,6 +221,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
         }
 
         state.is_busy.set(true);
+        state.busy_source.set(Some("generate"));
         state.status_error.set(false);
         state.studio_saved_banner.set(false);
 
@@ -331,6 +336,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                 state.status_text.set("Failed".to_string());
             }
             state.is_busy.set(false);
+            state.busy_source.set(None);
         });
     };
 
@@ -412,7 +418,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                         <div class="source-stack">
                             <button
                                 type="button"
-                                class=move || if state.is_busy.get() { "tactile shiny-btn btn-glow-glass btn-full is-loading" } else { "tactile shiny-btn btn-glow-glass btn-full" }
+                                class=move || if state.busy_source.get() == Some("scan") { "tactile shiny-btn btn-glow-glass btn-full is-loading" } else { "tactile shiny-btn btn-glow-glass btn-full" }
                                 disabled=move || state.is_busy.get()
                                 on:click=on_scrape
                             >
@@ -424,7 +430,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                                     <circle cx="12" cy="12" r="3"></circle>
                                     <path d="m16 16-1.9-1.9"></path>
                                 </svg>
-                                <span>{move || if state.is_busy.get() { "Scanning..." } else { "Scan Active Tab Images" }}</span>
+                                <span>{move || if state.busy_source.get() == Some("scan") { "Scanning..." } else { "Scan Active Tab Images" }}</span>
                             </button>
 
                             <label class="meta-toggle-pill">
@@ -757,7 +763,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
 
                     <button
                         type="button"
-                        class=move || if state.is_busy.get() { "tactile shiny-btn btn-glow-primary btn-generate is-loading" } else { "tactile shiny-btn btn-glow-primary btn-generate" }
+                        class=move || if state.busy_source.get() == Some("generate") { "tactile shiny-btn btn-glow-primary btn-generate is-loading" } else { "tactile shiny-btn btn-glow-primary btn-generate" }
                         disabled=move || state.is_busy.get()
                         on:click=on_generate
                     >
@@ -766,7 +772,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                             <path d="M20 3v4"></path>
                             <path d="M22 5h-4"></path>
                         </svg>
-                        <span>{move || if state.is_busy.get() { "Generating..." } else { "Generate Prompts" }}</span>
+                        <span>{move || if state.busy_source.get() == Some("generate") { "Generating..." } else { "Generate Prompts" }}</span>
                     </button>
                 </div>
             </section>

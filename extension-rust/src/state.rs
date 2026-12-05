@@ -219,6 +219,7 @@ pub struct AppState {
     pub history: RwSignal<Vec<HistoryEntry>>,
     pub studio_saved_banner: RwSignal<bool>,
     pub is_busy: RwSignal<bool>,
+    pub busy_source: RwSignal<Option<&'static str>>,
     pub status_text: RwSignal<String>,
     pub status_error: RwSignal<bool>,
 
@@ -265,6 +266,7 @@ impl AppState {
             history: RwSignal::new(Vec::new()),
             studio_saved_banner: RwSignal::new(false),
             is_busy: RwSignal::new(false),
+            busy_source: RwSignal::new(None),
             status_text: RwSignal::new("Ready".to_string()),
             status_error: RwSignal::new(false),
 
