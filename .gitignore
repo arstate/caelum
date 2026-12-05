@@ -1,0 +1,9 @@
+target/
+extension-rust/target/
+extension-rust/dist/
+__pycache__/
+*.pyc
+.env*
+*.backup
+.DS_Store
+Thumbs.db

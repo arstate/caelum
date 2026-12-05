@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Cross-platform Native Messaging Host for Caelum Prompt Studio auto-updates."""
+
+import json
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import urllib.parse
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ALLOWED_HOSTS = {
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+}
+MAX_ZIP_BYTES = 100 * 1024 * 1024  # 100 MB
+
+if os.name == "nt":
+    import msvcrt
+
+    msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+    msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+
+
+def read_message():
+    raw_len = sys.stdin.buffer.read(4)
+    if not raw_len or len(raw_len) < 4:
+        return None
+    msg_len = struct.unpack("<I", raw_len)[0]
+    if msg_len == 0 or msg_len > 1024 * 1024:
+        return None
+    payload = sys.stdin.buffer.read(msg_len)
+    if len(payload) < msg_len:
+        return None
+    return json.loads(payload.decode("utf-8"))
+
+
+def send_message(obj):
+    encoded = json.dumps(obj).encode("utf-8")
+    sys.stdout.buffer.write(struct.pack("<I", len(encoded)))
+    sys.stdout.buffer.write(encoded)
+    sys.stdout.buffer.flush()
+
+
+def validate_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https":
+        raise ValueError("Only HTTPS download URLs are allowed")
+    host = (parsed.hostname or "").lower()
+    if host not in ALLOWED_HOSTS:
+        raise ValueError(f"Untrusted download host: {host}")
+    return url
+
+
+def safe_extract_zip(zip_path: Path, target_dir: Path) -> None:
+    target_resolved = target_dir.resolve()
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        for info in zf.infolist():
+            if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                raise ValueError(f"Symlink entry blocked: {info.filename}")
+            member_path = (target_resolved / info.filename).resolve()
+            if member_path != target_resolved and target_resolved not in member_path.parents:
+                raise ValueError(f"Unsafe zip entry path: {info.filename}")
+            if info.is_dir():
+                member_path.mkdir(parents=True, exist_ok=True)
+            else:
+                member_path.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(info, "r") as src, open(member_path, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+
+
+def find_manifest_root(extract_dir: Path) -> Path:
+    direct = extract_dir / "manifest.json"
+    if direct.is_file():
+        return extract_dir
+    for candidate in extract_dir.rglob("manifest.json"):
+        if candidate.is_file():
+            return candidate.parent
+    raise ValueError("Release archive does not contain manifest.json")
+
+
+def apply_update(download_url: str) -> None:
+    validate_url(download_url)
+
+    script_dir = Path(__file__).resolve().parent
+    dist_dir = script_dir.parent / "dist"
+    backup_dir = script_dir.parent / "dist.backup"
+
+    with tempfile.TemporaryDirectory(prefix="caelum_upd_") as tmp:
+        tmp_path = Path(tmp)
+        zip_path = tmp_path / "release.zip"
+        extract_dir = tmp_path / "extracted"
+        extract_dir.mkdir(parents=True, exist_ok=True)
+
+        req = urllib.request.Request(
+            download_url,
+            headers={"User-Agent": "Caelum-Updater/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            total = 0
+            with open(zip_path, "wb") as out:
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_ZIP_BYTES:
+                        raise ValueError("Release archive exceeds 100 MB limit")
+                    out.write(chunk)
+
+        if not zipfile.is_zipfile(zip_path):
+            raise ValueError("Downloaded file is not a valid zip archive")
+
+        safe_extract_zip(zip_path, extract_dir)
+        new_dist_src = find_manifest_root(extract_dir)
+
+        staged_dir = tmp_path / "staged_dist"
+        shutil.copytree(new_dist_src, staged_dir)
+
+        if backup_dir.exists():
+            shutil.rmtree(backup_dir)
+
+        moved_old = False
+        try:
+            if dist_dir.exists():
+                shutil.move(str(dist_dir), str(backup_dir))
+                moved_old = True
+            shutil.move(str(staged_dir), str(dist_dir))
+            if backup_dir.exists():
+                shutil.rmtree(backup_dir, ignore_errors=True)
+        except Exception:
+            if dist_dir.exists():
+                shutil.rmtree(dist_dir, ignore_errors=True)
+            if moved_old and backup_dir.exists():
+                shutil.move(str(backup_dir), str(dist_dir))
+            raise
+
+
+def main():
+    try:
+        msg = read_message()
+        if not msg:
+            send_message({"ok": False, "error": "Empty native message"})
+            return
+        if msg.get("action") != "update":
+            send_message({"ok": False, "error": "Unsupported action"})
+            return
+        url = msg.get("download_url", "")
+        if not url:
+            send_message({"ok": False, "error": "Missing download_url"})
+            return
+        apply_update(url)
+        send_message({"ok": True})
+    except Exception as exc:
+        send_message({"ok": False, "error": str(exc)})
+
+
+if __name__ == "__main__":
+    main()

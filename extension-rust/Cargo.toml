@@ -1,0 +1,50 @@
+[package]
+name = "scraper-prompt-generator"
+version = "2.0.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+leptos = { version = "0.7", features = ["csr"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+gloo-net = "0.6"
+gloo-timers = { version = "0.3", features = ["futures"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+console_error_panic_hook = "0.1"
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+  "HtmlCanvasElement",
+  "CanvasRenderingContext2d",
+  "HtmlImageElement",
+  "HtmlInputElement",
+  "HtmlTextAreaElement",
+  "HtmlSelectElement",
+  "File",
+  "FileReader",
+  "FileList",
+  "Blob",
+  "Url",
+  "Document",
+  "Window",
+  "Element",
+  "HtmlElement",
+  "Event",
+  "EventTarget",
+  "DragEvent",
+  "DataTransfer",
+  "MouseEvent",
+  "DomRect",
+  "HtmlAnchorElement",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

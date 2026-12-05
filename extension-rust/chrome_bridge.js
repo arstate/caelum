@@ -1,0 +1,260 @@
+(function () {
+  'use strict';
+
+  let messageCallback = null;
+  const pendingMessages = [];
+
+  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message && (message.action === 'contextMenuScrape' || message.action === 'fillMagicPrompt')) {
+        const serialized = JSON.stringify(message);
+        if (messageCallback) {
+          try {
+            messageCallback(serialized);
+          } catch (err) {
+            console.error('[extBridge] message callback error:', err);
+          }
+        } else {
+          pendingMessages.push(serialized);
+        }
+      }
+      if (sendResponse) sendResponse({ ok: true });
+      return false;
+    });
+  }
+
+  window.__extBridge = {
+    scrapeImages: function () {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        chrome.runtime.sendMessage({ action: 'scrapeImages' }, (res) => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError.message);
+            return;
+          }
+          if (res && res.success) {
+            resolve(JSON.stringify(res.images || []));
+          } else {
+            reject((res && res.error) || 'Failed to scrape images');
+          }
+        });
+      });
+    },
+
+    fetchImageBase64: function (url) {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        chrome.runtime.sendMessage({ action: 'fetchImage', url: url }, (res) => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError.message);
+            return;
+          }
+          if (res && res.success && res.base64) {
+            resolve(res.base64);
+          } else {
+            reject((res && res.error) || 'Failed to fetch image');
+          }
+        });
+      });
+    },
+
+    scrapeTrends: function (optionsJson) {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        let opts = {};
+        if (optionsJson) {
+          try {
+            opts = JSON.parse(optionsJson);
+          } catch (_e) {
+            opts = {};
+          }
+        }
+        chrome.runtime.sendMessage({
+          action: 'scrapeTrends',
+          platform: opts.platform || 'adobe_stock',
+          region: opts.region || 'global',
+          keepOpen: Boolean(opts.keepOpen)
+        }, (res) => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError.message);
+            return;
+          }
+          if (res && res.success) {
+            resolve(JSON.stringify(res.data || []));
+          } else {
+            reject((res && res.error) || 'Failed to scrape trends');
+          }
+        });
+      });
+    },
+
+    storageGet: function (keysJson) {
+      return new Promise((resolve) => {
+        const keys = JSON.parse(keysJson || 'null');
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+          chrome.storage.local.get(keys, (items) => {
+            resolve(JSON.stringify(items || {}));
+          });
+        } else {
+          const out = {};
+          if (Array.isArray(keys)) {
+            keys.forEach((k) => {
+              const v = localStorage.getItem(k);
+              if (v !== null) {
+                try { out[k] = JSON.parse(v); } catch { out[k] = v; }
+              }
+            });
+          }
+          resolve(JSON.stringify(out));
+        }
+      });
+    },
+
+    storageSet: function (objJson) {
+      return new Promise((resolve, reject) => {
+        const obj = JSON.parse(objJson || '{}');
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+          chrome.storage.local.set(obj, () => {
+            if (chrome.runtime.lastError) {
+              reject(chrome.runtime.lastError.message);
+            } else {
+              resolve(true);
+            }
+          });
+        } else {
+          try {
+            Object.keys(obj).forEach((k) => {
+              localStorage.setItem(k, JSON.stringify(obj[k]));
+            });
+            resolve(true);
+          } catch (e) {
+            reject(e.message || 'localStorage quota exceeded');
+          }
+        }
+      });
+    },
+
+    copyText: async function (text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      }
+    },
+
+    onExtMessage: function (cb) {
+      messageCallback = cb;
+      while (pendingMessages.length > 0 && messageCallback) {
+        const msg = pendingMessages.shift();
+        try {
+          messageCallback(msg);
+        } catch (err) {
+          console.error('[extBridge] flush error:', err);
+        }
+      }
+    },
+
+    getAppVersion: function () {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
+        return chrome.runtime.getManifest().version || '0.0.0';
+      }
+      return '0.0.0';
+    },
+
+    checkUpdates: async function () {
+      const currentVersion =
+        typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest
+          ? chrome.runtime.getManifest().version || '0.0.0'
+          : '0.0.0';
+      try {
+        const res = await fetch('https://api.github.com/repos/arstate/caelum/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (res.status === 404) {
+          return JSON.stringify({
+            success: false,
+            currentVersion,
+            error: 'No GitHub release published yet for arstate/caelum (push tag v2.0.0 first).'
+          });
+        }
+        if (!res.ok) {
+          return JSON.stringify({
+            success: false,
+            currentVersion,
+            error: 'GitHub API HTTP ' + res.status
+          });
+        }
+        const data = await res.json();
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const zipAsset = assets.find((a) =>
+          a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.zip') && a.browser_download_url
+        );
+        const downloadUrl = (zipAsset && zipAsset.browser_download_url) || data.zipball_url || '';
+        return JSON.stringify({
+          success: true,
+          currentVersion,
+          tagName: data.tag_name || '',
+          body: data.body || '',
+          downloadUrl,
+          htmlUrl: data.html_url || ''
+        });
+      } catch (err) {
+        return JSON.stringify({
+          success: false,
+          currentVersion,
+          error: (err && err.message) || 'Failed to check updates'
+        });
+      }
+    },
+
+    applyNativeUpdate: function (downloadUrl) {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        chrome.runtime.sendMessage({ action: 'applyNativeUpdate', downloadUrl: downloadUrl || '' }, (res) => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError.message);
+            return;
+          }
+          resolve(JSON.stringify(res || { success: false, error: 'Empty response' }));
+        });
+      });
+    },
+
+    openExtensionsPage: function () {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        chrome.runtime.sendMessage({ action: 'openExtensionsPage' }, (res) => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError.message);
+            return;
+          }
+          resolve(JSON.stringify(res || { success: true }));
+        });
+      });
+    }
+  };
+})();

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1A070B" />
+      <stop offset="100%" stop-color="#0D0303" />
+    </linearGradient>
+    <linearGradient id="catCloseGrad" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#FFB878" />
+      <stop offset="48%" stop-color="#FF7A1A" />
+      <stop offset="100%" stop-color="#FF0055" />
+    </linearGradient>
+    <mask id="catCloseEyes">
+      <rect width="512" height="512" fill="white" />
+      <ellipse cx="164" cy="304" rx="44" ry="50" fill="black" />
+      <path d="M 292 316 Q 346 254 400 316" fill="none" stroke="black" stroke-width="26" stroke-linecap="round" />
+    </mask>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)" />
+  <rect x="6" y="6" width="500" height="500" rx="110" fill="none" stroke="#EFF8FF" stroke-opacity="0.16" stroke-width="12" />
+  <g transform="translate(56, 56) scale(0.78125)">
+    <path d="M 28 292 C 20 202, 30 78, 66 56 C 100 36, 152 94, 192 138 C 234 126, 278 126, 320 138 C 360 94, 412 36, 446 56 C 482 78, 492 202, 484 292 C 492 368, 464 432, 396 450 C 340 464, 172 464, 116 450 C 48 432, 20 368, 28 292 Z" fill="url(#catCloseGrad)" mask="url(#catCloseEyes)" />
+    <circle cx="148" cy="282" r="15" fill="#EFF8FF" />
+  </g>
+</svg>

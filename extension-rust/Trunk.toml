@@ -1,0 +1,4 @@
+[build]
+target = "sidepanel.html"
+dist = "dist"
+public_url = "./"
