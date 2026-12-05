@@ -121,11 +121,14 @@ async function groupTrendsTab(tabId, windowId, title) {
   }
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'scrapeImages') {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (!tabs[0]) {
-        sendResponse({ success: false, error: 'No active tab found' });
+      if (chrome.runtime.lastError || !tabs || !tabs[0]) {
+        sendResponse({
+          success: false,
+          error: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'No active tab found'
+        });
         return;
       }
       chrome.scripting.executeScript({
@@ -133,7 +136,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         function: scrapeImagesFromPage
       }, (results) => {
         if (chrome.runtime.lastError) {
-          console.warn('Scraping warning:', chrome.runtime.lastError.message);
+          sendResponse({ success: false, error: chrome.runtime.lastError.message });
+          return;
         }
         if (results && results.length > 0) {
           const allImages = results.flatMap(frameResult => (frameResult && frameResult.result) || []);
@@ -199,6 +203,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const replyOnce = (payload) => {
       if (responded) return;
       responded = true;
+      cleanup();
       sendResponse(payload);
     };
 
@@ -229,7 +234,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
         if (!keepOpen) {
           chrome.tabs.remove(tabId).catch(() => {});
-          closeAllTrendsGroupTabs();
         }
         if (payload && Array.isArray(payload.items) && payload.items.length > 0) {
           replyOnce({ success: true, data: payload.items });
@@ -274,7 +278,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           replyOnce({ success: false, error: 'Trends tab creation timed out' });
         }
       }
-    }, 25000);
+    }, 15000);
 
     const openInWindow = (winId) => {
       const createOpts = { url: targetUrl, active: true };
@@ -311,6 +315,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       openInWindow(message.windowId);
     } else if (chrome.windows && chrome.windows.getLastFocused) {
       chrome.windows.getLastFocused({ windowTypes: ['normal'] }, (win) => {
+        if (chrome.runtime.lastError) {
+          openInWindow(null);
+          return;
+        }
         openInWindow(win && typeof win.id === 'number' ? win.id : null);
       });
     } else {
@@ -321,12 +329,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.action === 'useKeywordFromTrends') {
     chrome.storage.local.set({ pendingMagicKeyword: message.keyword || '' }).catch(() => {});
+    if (sender && sender.tab && typeof sender.tab.windowId === 'number') {
+      chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch(() => {});
+    }
     chrome.runtime.sendMessage({
       action: 'fillMagicPrompt',
       keyword: message.keyword
     }).catch(() => {});
     sendResponse({ success: true });
-    return true;
+    return false;
   }
 
   if (message.action === 'applyNativeUpdate') {
@@ -373,11 +384,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     });
     return true;
   }
+
+  return false;
 });
 
 async function extractTrendsData(platform, assetType = 'all') {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const jitter = () => 1400 + Math.floor(Math.random() * 800);
+  const jitter = () => 900 + Math.floor(Math.random() * 500);
 
   const inferType = (url, text, fallbackType) => {
     if (fallbackType && fallbackType !== 'all') return fallbackType;
@@ -388,16 +401,82 @@ async function extractTrendsData(platform, assetType = 'all') {
     return 'photo';
   };
 
+  const firstSrcFromSet = (srcset) => {
+    if (!srcset) return '';
+    const first = srcset.split(',')[0] || '';
+    return first.trim().split(/\s+/)[0] || '';
+  };
+
+  const normalizeUrl = (raw) => {
+    if (!raw) return '';
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return '';
+    if (trimmed.includes('spacer') || trimmed.includes('blank.')) return '';
+    try {
+      return new URL(trimmed, window.location.href).href;
+    } catch (_e) {
+      return '';
+    }
+  };
+
   const pickThumb = (container) => {
     if (!container) return '';
-    const img = container.tagName === 'IMG' ? container : container.querySelector('img');
-    if (img) {
-      const src = img.currentSrc || img.src || img.getAttribute('data-src') || '';
-      if (src && !src.startsWith('data:')) return src;
+    const imgs = container.tagName === 'IMG' ? [container] : Array.from(container.querySelectorAll('img'));
+    for (const img of imgs) {
+      const rect = img.getBoundingClientRect ? img.getBoundingClientRect() : { width: 0, height: 0 };
+      if (rect.width > 0 && rect.width < 28 && rect.height > 0 && rect.height < 28) continue;
+      const candidates = [
+        img.currentSrc,
+        img.src,
+        img.getAttribute('data-src'),
+        img.getAttribute('data-lazy-src'),
+        img.getAttribute('data-original'),
+        firstSrcFromSet(img.getAttribute('srcset')),
+        firstSrcFromSet(img.getAttribute('data-srcset'))
+      ];
+      for (const raw of candidates) {
+        const abs = normalizeUrl(raw);
+        if (abs) return abs;
+      }
+    }
+    const source = container.querySelector('picture source[srcset]');
+    if (source) {
+      const abs = normalizeUrl(firstSrcFromSet(source.getAttribute('srcset')));
+      if (abs) return abs;
     }
     const video = container.querySelector('video[poster]');
-    if (video) return video.getAttribute('poster') || '';
+    if (video) {
+      const abs = normalizeUrl(video.getAttribute('poster'));
+      if (abs) return abs;
+    }
+    const bgTarget = container.querySelector('[style*="background-image"]') || container;
+    const bg = bgTarget && window.getComputedStyle(bgTarget).backgroundImage;
+    if (bg && bg.startsWith('url(')) {
+      const m = bg.match(/url\(['"]?(.*?)['"]?\)/);
+      if (m && m[1]) {
+        const abs = normalizeUrl(m[1]);
+        if (abs) return abs;
+      }
+    }
     return '';
+  };
+
+  const isChromeUiNode = (el) => {
+    if (!el || !el.closest) return false;
+    return Boolean(el.closest('header, nav, footer, [role="navigation"], [role="banner"], [role="menu"]'));
+  };
+
+  const isNavNoise = (term) => {
+    const t = (term || '').toLowerCase();
+    return (
+      t === 'profile' ||
+      t === 'stock home page' ||
+      t === 'adobe stock' ||
+      t === 'sign in' ||
+      t === 'home' ||
+      t === 'pricing' ||
+      t === 'learn more'
+    );
   };
 
   const isBlocked = () => {
@@ -432,13 +511,14 @@ async function extractTrendsData(platform, assetType = 'all') {
     if (platform === 'shutterstock') {
       const rows = document.querySelectorAll('table tbody tr, [data-automation="results-cell"]');
       rows.forEach((node) => {
+        if (isChromeUiNode(node)) return;
         const row = node.tagName === 'TR' ? node : node.closest('tr, a, [data-automation="trend-card"]');
-        if (!row) return;
+        if (!row || isChromeUiNode(row)) return;
         const cells = row.querySelectorAll('td');
         const termEl = row.querySelector('h2, h3, [data-automation="trend-term"], [data-automation="results-cell"]') || cells[1] || cells[0] || row;
         const imgEl = row.querySelector('img[alt]');
         const term = ((termEl && termEl.innerText) || (imgEl && imgEl.getAttribute('alt')) || '').split('\n')[0].trim();
-        if (!term || term.length < 2 || seenTerms.has(term.toLowerCase())) return;
+        if (!term || term.length < 2 || isNavNoise(term) || seenTerms.has(term.toLowerCase())) return;
         seenTerms.add(term.toLowerCase());
         const linkEl = row.tagName === 'A' ? row : (row.querySelector('a[href]') || row.closest('a'));
         const url = linkEl ? linkEl.href : window.location.href;
@@ -459,48 +539,51 @@ async function extractTrendsData(platform, assetType = 'all') {
       });
 
       if (trends.length === 0) {
-        document.querySelectorAll('main a[href*="/search/"], main h2, main h3').forEach((el) => {
-          const term = (el.innerText || '').split('\n')[0].trim();
-          if (term && term.length > 2 && term.length < 70 && !seenTerms.has(term.toLowerCase())) {
+        document.querySelectorAll('main a[href*="/search/"], main a[href*="/image-"], main a[href*="/video-"]').forEach((el) => {
+          if (isChromeUiNode(el)) return;
+          const img = el.querySelector('img');
+          const thumbUrl = pickThumb(el) || pickThumb(el.parentElement);
+          if (!thumbUrl) return;
+          const term = ((img && img.getAttribute('alt')) || el.getAttribute('title') || el.innerText || '').split('\n')[0].trim();
+          if (term && term.length > 2 && term.length < 70 && !isNavNoise(term) && !seenTerms.has(term.toLowerCase())) {
             seenTerms.add(term.toLowerCase());
-            const linkEl = el.closest('a') || el.querySelector('a');
-            const url = linkEl ? linkEl.href : window.location.href;
-            const thumbUrl = pickThumb(linkEl || el.parentElement);
             trends.push({
               term,
               results: '',
               demand: '',
               growth: '',
-              url,
+              url: el.href || window.location.href,
               platform: 'shutterstock',
-              asset_type: inferType(url, term, assetType),
+              asset_type: inferType(el.href, term, assetType),
               thumb_url: thumbUrl
             });
           }
         });
       }
     } else {
-      const selectors = [
-        '[data-t="search-result-cell"] a[href*="/images/"], [data-t="search-result-cell"] img[alt]',
-        'div[data-testid="search-result-cell"] a[href], div[data-testid="search-result-cell"] img[alt]',
-        '.search-result-cell a[href], .search-result-cell img[alt]',
-        'a[href*="/images/"][title], a[href*="/video/"][title], a[href*="/images/"] img[alt]'
-      ];
-      const candidates = document.querySelectorAll(selectors.join(', '));
-      candidates.forEach((el) => {
-        const cell = el.closest('[data-t="search-result-cell"], div[data-testid="search-result-cell"], .search-result-cell');
-        const anchor = el.closest('a') || (el.tagName === 'A' ? el : null);
-        const img = el.tagName === 'IMG' ? el : el.querySelector('img');
-        const rawTitle = (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
-          (img && img.getAttribute('alt')) ||
-          (el.innerText || '');
+      const cellSelector = '[data-t="search-result-cell"], div[data-testid="search-result-cell"], .search-result-cell, main [data-t*="asset"], main article';
+      let cells = Array.from(document.querySelectorAll(cellSelector)).filter((c) => !isChromeUiNode(c));
+
+      if (cells.length === 0) {
+        cells = Array.from(document.querySelectorAll('main a[href*="/images/"], main a[href*="/video/"]'))
+          .filter((a) => !isChromeUiNode(a) && Boolean(pickThumb(a)));
+      }
+
+      cells.forEach((cell) => {
+        const anchor = cell.tagName === 'A' ? cell : cell.querySelector('a[href*="/images/"], a[href*="/video/"], a[href]');
+        const img = cell.querySelector('img');
+        const thumbUrl = pickThumb(cell);
+        if (!thumbUrl) return;
+
+        const rawTitle = (img && img.getAttribute('alt')) ||
+          (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
+          (cell.innerText || '');
         const cleanTerm = rawTitle.replace(/\s+/g, ' ').trim();
-        if (!cleanTerm || cleanTerm.length < 3 || cleanTerm.length > 90) return;
+        if (!cleanTerm || cleanTerm.length < 3 || cleanTerm.length > 90 || isNavNoise(cleanTerm)) return;
         const key = cleanTerm.toLowerCase();
         if (seenTerms.has(key)) return;
         seenTerms.add(key);
         const url = anchor && anchor.href ? anchor.href : window.location.href;
-        const thumbUrl = pickThumb(cell || anchor || el);
         trends.push({
           term: cleanTerm,
           results: '',
@@ -518,9 +601,9 @@ async function extractTrendsData(platform, assetType = 'all') {
   };
 
   let extracted = collect();
-  const deadline = Date.now() + 7000;
-  while (extracted.length === 0 && Date.now() < deadline) {
-    await sleep(600);
+  const deadline = Date.now() + 4500;
+  while ((extracted.length === 0 || !extracted.some((it) => it.thumb_url)) && Date.now() < deadline) {
+    await sleep(500);
     extracted = collect();
   }
   return { items: extracted, blocked: null };

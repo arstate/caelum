@@ -22,36 +22,41 @@ pub fn MorphDropdown(
     let root_ref = NodeRef::<leptos::html::Div>::new();
     let drawer_inner_ref = NodeRef::<leptos::html::Div>::new();
 
-    // Global click-outside dismissal (auto-cleaned on Owner drop)
-    let _click_handle = window_event_listener(ev::click, move |ev| {
-        if !is_open.get_untracked() {
+    // Global click-outside dismissal (cleaned up on Owner drop)
+    let click_handle = window_event_listener(ev::click, move |ev| {
+        if !is_open.try_get_untracked().unwrap_or(false) {
             return;
         }
-        if let Some(root) = root_ref.get_untracked() {
+        if let Some(root) = root_ref.try_get_untracked().flatten() {
             if let Some(target) = ev.target().and_then(|t| t.dyn_into::<web_sys::Node>().ok()) {
                 let root_node: &web_sys::Node = root.as_ref();
                 if !root_node.contains(Some(&target)) {
-                    is_open.set(false);
+                    let _ = is_open.try_set(false);
                 }
             }
         }
     });
 
-    // Global Escape dismissal (auto-cleaned on Owner drop)
-    let _key_handle = window_event_listener(ev::keydown, move |ev| {
-        if ev.key() == "Escape" && is_open.get_untracked() {
-            is_open.set(false);
+    // Global Escape dismissal (cleaned up on Owner drop)
+    let key_handle = window_event_listener(ev::keydown, move |ev| {
+        if ev.key() == "Escape" && is_open.try_get_untracked().unwrap_or(false) {
+            let _ = is_open.try_set(false);
         }
     });
 
+    on_cleanup(move || {
+        click_handle.remove();
+        key_handle.remove();
+    });
+
     let toggle = move |_ev: web_sys::MouseEvent| {
-        let next = !is_open.get_untracked();
+        let next = !is_open.try_get_untracked().unwrap_or(false);
         if !next {
-            is_open.set(false);
+            let _ = is_open.try_set(false);
             return;
         }
 
-        if let (Some(win), Some(root)) = (web_sys::window(), root_ref.get_untracked()) {
+        if let (Some(win), Some(root)) = (web_sys::window(), root_ref.try_get_untracked().flatten()) {
             let win_h = win
                 .inner_height()
                 .ok()
@@ -65,24 +70,25 @@ pub fn MorphDropdown(
             let root_el: &web_sys::Element = root.as_ref();
             let rect = root_el.get_bounding_client_rect();
             let menu_h = drawer_inner_ref
-                .get_untracked()
+                .try_get_untracked()
+                .flatten()
                 .map(|el| el.scroll_height() as f64)
                 .filter(|&h| h > 0.0)
                 .unwrap_or(160.0);
             let space_below = win_h - rect.bottom();
             let space_above = rect.top();
-            drop_up.set(space_below < menu_h + 16.0 && space_above > menu_h + 16.0);
+            let _ = drop_up.try_set(space_below < menu_h + 16.0 && space_above > menu_h + 16.0);
             // Expand toward whichever side has more horizontal room
             let space_left = rect.left();
             let space_right = (win_w - rect.right()).max(0.0);
-            align_right.set(space_left > space_right);
+            let _ = align_right.try_set(space_left > space_right);
         }
 
-        is_open.set(true);
+        let _ = is_open.try_set(true);
     };
 
     let selected_label = move || {
-        let cur = value.get();
+        let cur = value.try_get().unwrap_or_default();
         options
             .iter()
             .find(|o| o.value == cur)
@@ -104,13 +110,13 @@ pub fn MorphDropdown(
                 if compact {
                     cls.push_str(" compact");
                 }
-                if is_open.get() {
+                if is_open.try_get().unwrap_or(false) {
                     cls.push_str(" dropdown-open z-30");
                 }
-                if drop_up.get() {
+                if drop_up.try_get().unwrap_or(false) {
                     cls.push_str(" drop-up");
                 }
-                if align_right.get() {
+                if align_right.try_get().unwrap_or(false) {
                     cls.push_str(" align-right");
                 }
                 cls
@@ -121,7 +127,7 @@ pub fn MorphDropdown(
                     type="button"
                     aria-haspopup="listbox"
                     aria-label=aria_label
-                    aria-expanded=move || if is_open.get() { "true" } else { "false" }
+                    aria-expanded=move || if is_open.try_get().unwrap_or(false) { "true" } else { "false" }
                     class="dropdown-trigger"
                     on:click=toggle
                 >
@@ -148,7 +154,7 @@ pub fn MorphDropdown(
                             {options.iter().map(|opt| {
                                 let opt_val = opt.value;
                                 let opt_label = opt.label;
-                                let is_sel = move || value.get() == opt_val;
+                                let is_sel = move || value.try_get().as_deref() == Some(opt_val);
                                 view! {
                                     <button
                                         type="button"
@@ -157,8 +163,8 @@ pub fn MorphDropdown(
                                         class=move || if is_sel() { "dropdown-option selected" } else { "dropdown-option" }
                                         on:click=move |ev| {
                                             ev.stop_propagation();
+                                            let _ = is_open.try_set(false);
                                             on_change.run(opt_val.to_string());
-                                            is_open.set(false);
                                         }
                                     >
                                         <span>{opt_label}</span>

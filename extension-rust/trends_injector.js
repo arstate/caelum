@@ -107,6 +107,7 @@
                     action: 'useKeywordFromTrends',
                     keyword: keyword
                 }, (response) => {
+                    if (chrome.runtime.lastError) return;
                     if (response && response.success) {
                         // Visual feedback
                         const originalHTML = button.innerHTML;

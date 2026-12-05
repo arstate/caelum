@@ -240,7 +240,7 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                         });
                                                                     }
                                                                 >
-                                                                    <span>{move || if copied_id.get().as_deref() == Some(p_chk.as_str()) { "Copied" } else { "Copy" }}</span>
+                                                                    <span>{move || if copied_id.try_get().flatten().as_deref() == Some(p_chk.as_str()) { "Copied" } else { "Copy" }}</span>
                                                                 </button>
                                                             </div>
                                                             {
@@ -248,9 +248,9 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                 let p_val = p_text.clone();
                                                                 let needs_toggle = p_val.len() > 180;
                                                                 view! {
-                                                                    <div class=move || if needs_toggle && !expanded.get() { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
+                                                                    <div class=move || if needs_toggle && !expanded.try_get().unwrap_or(false) { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
                                                                         <p class="prompt-text">{p_val}</p>
-                                                                        {move || (needs_toggle && !expanded.get()).then(|| view! {
+                                                                        {move || (needs_toggle && !expanded.try_get().unwrap_or(false)).then(|| view! {
                                                                             <div class="prompt-collapse-fade" aria-hidden="true"></div>
                                                                         })}
                                                                     </div>
@@ -258,9 +258,9 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                         <button
                                                                             type="button"
                                                                             class="tactile btn-show-toggle"
-                                                                            on:click=move |_| expanded.update(|v| *v = !*v)
+                                                                            on:click=move |_| { let _ = expanded.try_update(|v| *v = !*v); }
                                                                         >
-                                                                            {move || if expanded.get() { "Show less" } else { "Show more" }}
+                                                                            {move || if expanded.try_get().unwrap_or(false) { "Show less" } else { "Show more" }}
                                                                         </button>
                                                                     })}
                                                                 }
@@ -283,7 +283,7 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                         });
                                                                     }
                                                                 >
-                                                                    <span>{move || if copied_id.get().as_deref() == Some(n_chk.as_str()) { "Copied" } else { "Copy" }}</span>
+                                                                    <span>{move || if copied_id.try_get().flatten().as_deref() == Some(n_chk.as_str()) { "Copied" } else { "Copy" }}</span>
                                                                 </button>
                                                             </div>
                                                             {
@@ -291,9 +291,9 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                 let n_val = n_text.clone();
                                                                 let needs_toggle = n_val.len() > 140;
                                                                 view! {
-                                                                    <div class=move || if needs_toggle && !expanded.get() { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
+                                                                    <div class=move || if needs_toggle && !expanded.try_get().unwrap_or(false) { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
                                                                         <p class="prompt-text neg">{n_val}</p>
-                                                                        {move || (needs_toggle && !expanded.get()).then(|| view! {
+                                                                        {move || (needs_toggle && !expanded.try_get().unwrap_or(false)).then(|| view! {
                                                                             <div class="prompt-collapse-fade" aria-hidden="true"></div>
                                                                         })}
                                                                     </div>
@@ -301,9 +301,9 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                         <button
                                                                             type="button"
                                                                             class="tactile btn-show-toggle"
-                                                                            on:click=move |_| expanded.update(|v| *v = !*v)
+                                                                            on:click=move |_| { let _ = expanded.try_update(|v| *v = !*v); }
                                                                         >
-                                                                            {move || if expanded.get() { "Show less" } else { "Show more" }}
+                                                                            {move || if expanded.try_get().unwrap_or(false) { "Show less" } else { "Show more" }}
                                                                         </button>
                                                                     })}
                                                                 }

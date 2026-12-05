@@ -17,8 +17,8 @@
         } else {
           pendingMessages.push(serialized);
         }
+        if (sendResponse) sendResponse({ ok: true });
       }
-      if (sendResponse) sendResponse({ ok: true });
       return false;
     });
   }
@@ -100,6 +100,10 @@
         };
         if (chrome.windows && chrome.windows.getCurrent) {
           chrome.windows.getCurrent((win) => {
+            if (chrome.runtime.lastError) {
+              dispatch(null);
+              return;
+            }
             dispatch(win && typeof win.id === 'number' ? win.id : null);
           });
         } else {
@@ -113,6 +117,10 @@
         const keys = JSON.parse(keysJson || 'null');
         if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
           chrome.storage.local.get(keys, (items) => {
+            if (chrome.runtime.lastError) {
+              resolve('{}');
+              return;
+            }
             resolve(JSON.stringify(items || {}));
           });
         } else {
@@ -137,6 +145,10 @@
           return;
         }
         chrome.runtime.sendMessage({ action: 'closeTrendsTabs' }, () => {
+          if (chrome.runtime.lastError) {
+            resolve(false);
+            return;
+          }
           resolve(true);
         });
       });

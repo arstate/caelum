@@ -101,7 +101,7 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                         <span class="field-label">"STYLE PRESET"</span>
                         <MorphDropdown
                             options=MAGIC_STYLES
-                            value=Signal::derive(move || state.magic_style.get())
+                            value=state.magic_style.into()
                             on_change=Callback::new(move |v| state.magic_style.set(v))
                             aria_label="Magic style preset"
                         />
@@ -172,16 +172,16 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                                                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                                                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                                                         </svg>
-                                                        <span>{move || if copied_id.get().as_deref() == Some(p_id_chk.as_str()) { "Copied" } else { "Copy" }}</span>
+                                                        <span>{move || if copied_id.try_get().flatten().as_deref() == Some(p_id_chk.as_str()) { "Copied" } else { "Copy" }}</span>
                                                     </button>
                                                 </div>
                                                 {
                                                     let expanded = RwSignal::new(false);
                                                     let needs_toggle = r.prompt.len() > 180;
                                                     view! {
-                                                        <div class=move || if needs_toggle && !expanded.get() { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
+                                                        <div class=move || if needs_toggle && !expanded.try_get().unwrap_or(false) { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
                                                             <p class="prompt-text">{r.prompt}</p>
-                                                            {move || (needs_toggle && !expanded.get()).then(|| view! {
+                                                            {move || (needs_toggle && !expanded.try_get().unwrap_or(false)).then(|| view! {
                                                                 <div class="prompt-collapse-fade" aria-hidden="true"></div>
                                                             })}
                                                         </div>
@@ -189,9 +189,9 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                                                             <button
                                                                 type="button"
                                                                 class="tactile btn-show-toggle"
-                                                                on:click=move |_| expanded.update(|v| *v = !*v)
+                                                                on:click=move |_| { let _ = expanded.try_update(|v| *v = !*v); }
                                                             >
-                                                                {move || if expanded.get() { "Show less" } else { "Show more" }}
+                                                                {move || if expanded.try_get().unwrap_or(false) { "Show less" } else { "Show more" }}
                                                             </button>
                                                         })}
                                                     }
@@ -218,16 +218,16 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                                                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                                                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                                                         </svg>
-                                                        <span>{move || if copied_id.get().as_deref() == Some(n_id_chk.as_str()) { "Copied" } else { "Copy" }}</span>
+                                                        <span>{move || if copied_id.try_get().flatten().as_deref() == Some(n_id_chk.as_str()) { "Copied" } else { "Copy" }}</span>
                                                     </button>
                                                 </div>
                                                 {
                                                     let expanded = RwSignal::new(false);
                                                     let needs_toggle = r.negative_prompt.len() > 140;
                                                     view! {
-                                                        <div class=move || if needs_toggle && !expanded.get() { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
+                                                        <div class=move || if needs_toggle && !expanded.try_get().unwrap_or(false) { "prompt-collapse-wrap is-collapsed" } else { "prompt-collapse-wrap" }>
                                                             <p class="prompt-text neg">{r.negative_prompt}</p>
-                                                            {move || (needs_toggle && !expanded.get()).then(|| view! {
+                                                            {move || (needs_toggle && !expanded.try_get().unwrap_or(false)).then(|| view! {
                                                                 <div class="prompt-collapse-fade" aria-hidden="true"></div>
                                                             })}
                                                         </div>
@@ -235,9 +235,9 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                                                             <button
                                                                 type="button"
                                                                 class="tactile btn-show-toggle"
-                                                                on:click=move |_| expanded.update(|v| *v = !*v)
+                                                                on:click=move |_| { let _ = expanded.try_update(|v| *v = !*v); }
                                                             >
-                                                                {move || if expanded.get() { "Show less" } else { "Show more" }}
+                                                                {move || if expanded.try_get().unwrap_or(false) { "Show less" } else { "Show more" }}
                                                             </button>
                                                         })}
                                                     }
