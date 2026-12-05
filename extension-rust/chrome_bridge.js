@@ -84,6 +84,7 @@
             platform: opts.platform || 'adobe_stock',
             region: opts.region || 'global',
             assetType: opts.assetType || 'all',
+            sortBy: opts.sortBy || 'downloads',
             keepOpen: Boolean(opts.keepOpen),
             windowId: typeof windowId === 'number' ? windowId : null
           }, (res) => {

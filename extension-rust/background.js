@@ -38,40 +38,58 @@ function arrayBufferToBase64(buffer) {
 
 const TREND_URLS = {
   shutterstock: {
-    global: 'https://www.shutterstock.com/en/trends',
-    asia: 'https://www.shutterstock.com/id/trends',
-    europe: 'https://www.shutterstock.com/de/trends',
-    middle_east: 'https://www.shutterstock.com/ar/trends',
-    americas: 'https://www.shutterstock.com/es/trends'
+    global: 'https://www.shutterstock.com/en/search',
+    asia: 'https://www.shutterstock.com/id/search',
+    europe: 'https://www.shutterstock.com/de/search',
+    middle_east: 'https://www.shutterstock.com/ar/search',
+    americas: 'https://www.shutterstock.com/es/search'
   },
   adobe_stock: {
-    global: 'https://stock.adobe.com/search?order=nb_downloads',
-    asia: 'https://stock.adobe.com/jp/search?order=nb_downloads',
-    europe: 'https://stock.adobe.com/de/search?order=nb_downloads',
-    middle_east: 'https://stock.adobe.com/ae/search?order=nb_downloads',
-    americas: 'https://stock.adobe.com/search?order=nb_downloads'
+    global: 'https://stock.adobe.com/search',
+    asia: 'https://stock.adobe.com/jp/search',
+    europe: 'https://stock.adobe.com/de/search',
+    middle_east: 'https://stock.adobe.com/ae/search',
+    americas: 'https://stock.adobe.com/search'
   }
 };
 
-function buildTrendUrl(platform, region, assetType) {
+function buildTrendUrl(platform, region, assetType, sortBy) {
   const base = (TREND_URLS[platform] && TREND_URLS[platform][region]) || TREND_URLS.adobe_stock.global;
   if (platform === 'shutterstock') {
-    const typePathMap = {
-      photo: '/images',
-      vector: '/vectors',
-      illust: '/illustrations',
-      video: '/video'
+    const ssSortMap = {
+      downloads: 'popular',
+      relevance: 'relevance',
+      featured: 'popular',
+      newest: 'newest',
+      undiscovered: 'random'
     };
-    const suffix = typePathMap[assetType] || '';
-    return suffix ? `${base}${suffix}` : base;
+    const ssSort = ssSortMap[sortBy] || 'popular';
+    const root = base.replace(/\/search$/, '');
+    if (assetType === 'video') {
+      return `${root}/video/search?sort=${ssSort}`;
+    }
+    const typeQueryMap = {
+      photo: '&image_type=photo',
+      vector: '&image_type=vector',
+      illust: '&image_type=illustration'
+    };
+    return `${base}?sort=${ssSort}${typeQueryMap[assetType] || ''}`;
   }
+  const adobeOrderMap = {
+    downloads: 'nb_downloads',
+    relevance: 'relevance',
+    featured: 'featured',
+    newest: 'creation',
+    undiscovered: 'undiscovered'
+  };
+  const order = adobeOrderMap[sortBy] || 'nb_downloads';
   const filterMap = {
     photo: '&filters%5Bcontent_type%3Aphoto%5D=1',
     vector: '&filters%5Bcontent_type%3Azip_vector%5D=1',
     illust: '&filters%5Bcontent_type%3Aillustration%5D=1',
     video: '&filters%5Bcontent_type%3Avideo%5D=1'
   };
-  return `${base}${filterMap[assetType] || ''}`;
+  return `${base}?order=${order}${filterMap[assetType] || ''}`;
 }
 
 function buildTrendsGroupTitle(platform, region) {
@@ -191,8 +209,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const platform = message.platform === 'shutterstock' ? 'shutterstock' : 'adobe_stock';
     const region = (TREND_URLS[platform] && TREND_URLS[platform][message.region]) ? message.region : 'global';
     const assetType = ['all', 'photo', 'vector', 'illust', 'video'].includes(message.assetType) ? message.assetType : 'all';
+    const sortBy = ['downloads', 'relevance', 'featured', 'newest', 'undiscovered'].includes(message.sortBy) ? message.sortBy : 'downloads';
     const keepOpen = Boolean(message.keepOpen);
-    const targetUrl = buildTrendUrl(platform, region, assetType);
+    const targetUrl = buildTrendUrl(platform, region, assetType, sortBy);
     const groupTitle = buildTrendsGroupTitle(platform, region);
 
     let targetTabId = null;
@@ -220,7 +239,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       chrome.scripting.executeScript({
         target: { tabId },
         function: extractTrendsData,
-        args: [platform, assetType]
+        args: [platform, assetType, sortBy]
       }, (results) => {
         if (chrome.runtime.lastError) {
           if (!keepOpen) chrome.tabs.remove(tabId).catch(() => {});
@@ -388,16 +407,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return false;
 });
 
-async function extractTrendsData(platform, assetType = 'all') {
+async function extractTrendsData(platform, assetType = 'all', sortBy = 'downloads') {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const jitter = () => 900 + Math.floor(Math.random() * 500);
+  const sortLabelMap = {
+    downloads: 'Top Downloads',
+    relevance: 'Relevance',
+    featured: 'Featured',
+    newest: 'Newest',
+    undiscovered: 'Undiscovered'
+  };
+  const sortLabel = sortLabelMap[sortBy] || 'Top Downloads';
 
   const inferType = (url, text, fallbackType) => {
     if (fallbackType && fallbackType !== 'all') return fallbackType;
-    const hay = `${url || ''} ${text || ''}`.toLowerCase();
-    if (hay.includes('/video') || hay.includes('footage') || hay.includes('4k') || hay.includes('hd')) return 'video';
-    if (hay.includes('vector') || hay.includes('eps') || hay.includes('svg')) return 'vector';
-    if (hay.includes('illust')) return 'illust';
+    const u = (url || '').toLowerCase();
+    const t = (text || '').toLowerCase();
+    if (u.includes('/video') || t.includes('footage')) return 'video';
+    if (u.includes('vector') || t.includes('vector') || t.includes('eps') || t.includes('svg')) return 'vector';
+    if (u.includes('illust') || t.includes('illustration')) return 'illust';
     return 'photo';
   };
 
@@ -539,18 +567,20 @@ async function extractTrendsData(platform, assetType = 'all') {
       });
 
       if (trends.length === 0) {
-        document.querySelectorAll('main a[href*="/search/"], main a[href*="/image-"], main a[href*="/video-"]').forEach((el) => {
-          if (isChromeUiNode(el)) return;
-          const img = el.querySelector('img');
-          const thumbUrl = pickThumb(el) || pickThumb(el.parentElement);
+        const ssAnchors = Array.from(document.querySelectorAll('main a[href*="/image-"], main a[href*="/video/clip-"], main a[href*="/video-"], main a[href*="/search/"], [data-automation="AssetGrids_GridItemContainer_div"] a[href]'))
+          .filter((el) => !isChromeUiNode(el));
+        ssAnchors.forEach((el) => {
+          const card = el.closest('[data-automation="AssetGrids_GridItemContainer_div"], article, div[role="listitem"]') || el.parentElement;
+          const img = (card && card.querySelector('img')) || el.querySelector('img');
+          const thumbUrl = pickThumb(card || el);
           if (!thumbUrl) return;
-          const term = ((img && img.getAttribute('alt')) || el.getAttribute('title') || el.innerText || '').split('\n')[0].trim();
-          if (term && term.length > 2 && term.length < 70 && !isNavNoise(term) && !seenTerms.has(term.toLowerCase())) {
+          const term = ((img && img.getAttribute('alt')) || el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || '').split('\n')[0].trim();
+          if (term && term.length > 2 && term.length < 90 && !isNavNoise(term) && !seenTerms.has(term.toLowerCase())) {
             seenTerms.add(term.toLowerCase());
             trends.push({
               term,
               results: '',
-              demand: '',
+              demand: sortLabel,
               growth: '',
               url: el.href || window.location.href,
               platform: 'shutterstock',
@@ -587,7 +617,7 @@ async function extractTrendsData(platform, assetType = 'all') {
         trends.push({
           term: cleanTerm,
           results: '',
-          demand: 'Top Downloads',
+          demand: sortLabel,
           growth: '',
           url,
           platform: 'adobe_stock',

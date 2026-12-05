@@ -44,12 +44,50 @@ const REGION_OPTIONS: &[DropdownOption] = &[
     },
 ];
 
-const ASSET_FILTERS: &[(&str, &str)] = &[
-    ("all", "All"),
-    ("photo", "Images"),
-    ("vector", "Vectors"),
-    ("illust", "Illust"),
-    ("video", "Videos"),
+const ASSET_OPTIONS: &[DropdownOption] = &[
+    DropdownOption {
+        value: "all",
+        label: "All Assets",
+    },
+    DropdownOption {
+        value: "photo",
+        label: "Images",
+    },
+    DropdownOption {
+        value: "vector",
+        label: "Vectors",
+    },
+    DropdownOption {
+        value: "illust",
+        label: "Illustrations",
+    },
+    DropdownOption {
+        value: "video",
+        label: "Videos",
+    },
+];
+
+const SORT_OPTIONS: &[DropdownOption] = &[
+    DropdownOption {
+        value: "downloads",
+        label: "Downloads",
+    },
+    DropdownOption {
+        value: "relevance",
+        label: "Relevance",
+    },
+    DropdownOption {
+        value: "featured",
+        label: "Featured",
+    },
+    DropdownOption {
+        value: "newest",
+        label: "Newest",
+    },
+    DropdownOption {
+        value: "undiscovered",
+        label: "Undiscovered",
+    },
 ];
 
 #[derive(Serialize)]
@@ -58,6 +96,7 @@ struct ScrapeTrendsPayload {
     platform: String,
     region: String,
     asset_type: String,
+    sort_by: String,
     keep_open: bool,
 }
 
@@ -105,6 +144,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
         let plat_val = state.trend_platform.get_untracked();
         let reg_val = state.trend_region.get_untracked();
         let asset_val = state.trend_asset_type.get_untracked();
+        let sort_val = state.trend_sort.get_untracked();
         let keep_open = state.trend_keep_open.get_untracked();
 
         spawn_local(async move {
@@ -122,6 +162,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     platform: plat.to_string(),
                     region: reg_val.clone(),
                     asset_type: asset_val.clone(),
+                    sort_by: sort_val.clone(),
                     keep_open,
                 };
                 let opts_json =
@@ -251,28 +292,27 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     </div>
                 </div>
 
-                <div class="trend-asset-bar" role="tablist" aria-label="Asset type filter">
-                    {ASSET_FILTERS.iter().map(|(val, label)| {
-                        let val_str = (*val).to_string();
-                        let val_cmp = val_str.clone();
-                        view! {
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected=move || if state.trend_asset_type.get() == val_cmp { "true" } else { "false" }
-                                class=move || {
-                                    if state.trend_asset_type.get() == *val {
-                                        "tactile trend-asset-pill active"
-                                    } else {
-                                        "tactile trend-asset-pill"
-                                    }
-                                }
-                                on:click=move |_| state.trend_asset_type.set(val_str.clone())
-                            >
-                                {*label}
-                            </button>
-                        }
-                    }).collect_view()}
+                <div class="row-2">
+                    <div class="field-group">
+                        <span class="field-label">"Asset"</span>
+                        <MorphDropdown
+                            options=ASSET_OPTIONS
+                            value=state.trend_asset_type.into()
+                            on_change=Callback::new(move |val| state.trend_asset_type.set(val))
+                            compact=true
+                            aria_label="Select asset type"
+                        />
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">"Sort By"</span>
+                        <MorphDropdown
+                            options=SORT_OPTIONS
+                            value=state.trend_sort.into()
+                            on_change=Callback::new(move |val| state.trend_sort.set(val))
+                            compact=true
+                            aria_label="Select sort order"
+                        />
+                    </div>
                 </div>
 
                 <label class="meta-toggle-pill">
