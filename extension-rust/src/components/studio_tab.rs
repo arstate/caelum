@@ -368,6 +368,10 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
         }
     };
 
+    let has_queue = Signal::derive(move || !state.queue.with(|q| q.is_empty()));
+    let queue_count = Signal::derive(move || state.queue.with(|q| q.len()));
+    let queue_sel_count = Signal::derive(move || state.queue.with(|q| q.iter().filter(|i| i.selected).count()));
+
     view! {
         <section class="tab-panel tab-panel-enter">
             // Card 1: Minimal Source Capture
@@ -491,16 +495,13 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
             ></div>
 
             {move || {
-                let items = state.queue.get();
-                if items.is_empty() {
+                if !has_queue.get() {
                     view! {
                         <div class="surface-card glass-card">
                             <div class="empty-state">"No images in queue. Scan the active tab or upload files."</div>
                         </div>
                     }.into_any()
                 } else {
-                    let sel_count = items.iter().filter(|i| i.selected).count();
-                    let total_count = items.len();
                     view! {
                         <section
                             id="queue-card"
@@ -509,8 +510,8 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                         >
                             <div class="card-header">
                                 <div class="queue-title-wrap">
-                                    <h2 class="card-title tabular-nums">{format!("Scraped {} images", total_count)}</h2>
-                                    <span class="queue-sub-meta tabular-nums">{format!("{}/{} selected for prompts", sel_count, total_count)}</span>
+                                    <h2 class="card-title tabular-nums">{move || format!("Scraped {} images", queue_count.get())}</h2>
+                                    <span class="queue-sub-meta tabular-nums">{move || format!("{}/{} selected for prompts", queue_sel_count.get(), queue_count.get())}</span>
                                 </div>
                                 <div class="header-btn-row">
                                     <button
@@ -564,64 +565,68 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                                 </div>
                             </div>
 
-                            <div id="queue-scroll-box" class="queue-scroll">
-                                <div class="queue-masonry">
-                                    <For
-                                        each=move || state.queue.get()
-                                        key=|item| item.id.clone()
-                                        let:item
-                                    >
-                                        {
-                                            let id = item.id.clone();
-                                            let id_sel = item.id.clone();
-                                            let id_badge = item.id.clone();
-                                            let is_sel = move || {
-                                                state.queue.with(|q| {
-                                                    q.iter().any(|x| x.id == id_sel && x.selected)
-                                                })
-                                            };
-                                            let dims = if item.width > 0 {
-                                                format!("{}x{}", item.width, item.height)
-                                            } else {
-                                                "LOCAL".to_string()
-                                            };
-                                            let aspect_style = if item.width > 0 && item.height > 0 {
-                                                format!("aspect-ratio: {} / {};", item.width, item.height)
-                                            } else {
-                                                "aspect-ratio: 4 / 3;".to_string()
-                                            };
-                                            view! {
-                                                <button
-                                                    type="button"
-                                                    style=aspect_style
-                                                    class=move || if is_sel() { "tactile queue-tile selected" } else { "tactile queue-tile" }
-                                                    on:click=move |_| {
-                                                        state.queue.update(|q| {
-                                                            if let Some(found) = q.iter_mut().find(|x| x.id == id) {
-                                                                found.selected = !found.selected;
-                                                            }
-                                                        });
-                                                    }
-                                                >
-                                                    <img src=item.url loading="lazy" alt=item.alt />
-                                                    <span class=move || {
-                                                        let active = state.queue.with(|q| q.iter().any(|x| x.id == id_badge && x.selected));
-                                                        if active { "check-badge visible" } else { "check-badge" }
-                                                    }>
-                                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                            <polyline points="20 6 9 17 4 12"></polyline>
-                                                        </svg>
-                                                    </span>
-                                                    <span class="queue-dim-pill tabular-nums">{dims}</span>
-                                                </button>
+                            <div class="queue-scroll-stage">
+                                <div id="queue-scroll-box" class="queue-scroll">
+                                    <div class="queue-masonry">
+                                        <For
+                                            each=move || state.queue.get()
+                                            key=|item| item.id.clone()
+                                            let:item
+                                        >
+                                            {
+                                                let id = item.id.clone();
+                                                let id_sel = item.id.clone();
+                                                let id_badge = item.id.clone();
+                                                let is_sel = move || {
+                                                    state.queue.try_with(|q| {
+                                                        q.iter().any(|x| x.id == id_sel && x.selected)
+                                                    }).unwrap_or(false)
+                                                };
+                                                let dims = if item.width > 0 {
+                                                    format!("{}x{}", item.width, item.height)
+                                                } else {
+                                                    "LOCAL".to_string()
+                                                };
+                                                let aspect_style = if item.width > 0 && item.height > 0 {
+                                                    format!("aspect-ratio: {} / {};", item.width, item.height)
+                                                } else {
+                                                    "aspect-ratio: 4 / 3;".to_string()
+                                                };
+                                                view! {
+                                                    <button
+                                                        type="button"
+                                                        style=aspect_style
+                                                        class=move || if is_sel() { "tactile queue-tile selected" } else { "tactile queue-tile" }
+                                                        on:click=move |_| {
+                                                            state.queue.update(|q| {
+                                                                if let Some(found) = q.iter_mut().find(|x| x.id == id) {
+                                                                    found.selected = !found.selected;
+                                                                }
+                                                            });
+                                                        }
+                                                    >
+                                                        <img src=item.url loading="lazy" alt=item.alt />
+                                                        <span class=move || {
+                                                            let active = state.queue.try_with(|q| q.iter().any(|x| x.id == id_badge && x.selected)).unwrap_or(false);
+                                                            if active { "check-badge visible" } else { "check-badge" }
+                                                        }>
+                                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                                            </svg>
+                                                        </span>
+                                                        <span class="queue-dim-pill tabular-nums">{dims}</span>
+                                                    </button>
+                                                }
                                             }
-                                        }
-                                    </For>
+                                        </For>
+                                    </div>
                                 </div>
+                                <div class="queue-edge-blur queue-edge-blur-top" aria-hidden="true"></div>
+                                <div class="queue-edge-blur queue-edge-blur-bottom" aria-hidden="true"></div>
                             </div>
 
                             <div class="queue-bottom-bar">
-                                <span class="card-meta tabular-nums">{format!("Queue {}/{} selected", sel_count, total_count)}</span>
+                                <span class="card-meta tabular-nums">{move || format!("Queue {}/{} selected", queue_sel_count.get(), queue_count.get())}</span>
                                 <button
                                     type="button"
                                     class="tactile btn-glow-primary btn-sm-pill queue-fs-only"
@@ -821,7 +826,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                                                                 let key = p_id.clone();
                                                                 spawn_local(async move {
                                                                     let _ = copy_text(&txt).await;
-                                                                    copied_id.set(Some(key));
+                                                                    let _ = copied_id.try_set(Some(key));
                                                                     state.notify("Prompt copied", false);
                                                                 });
                                                             }
@@ -867,7 +872,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                                                                 let key = n_id.clone();
                                                                 spawn_local(async move {
                                                                     let _ = copy_text(&txt).await;
-                                                                    copied_id.set(Some(key));
+                                                                    let _ = copied_id.try_set(Some(key));
                                                                     state.notify("Negative prompt copied", false);
                                                                 });
                                                             }

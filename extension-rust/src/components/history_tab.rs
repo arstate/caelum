@@ -235,7 +235,7 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                         let k = p_key.clone();
                                                                         spawn_local(async move {
                                                                             let _ = copy_text(&txt).await;
-                                                                            copied_id.set(Some(k));
+                                                                            copied_id.try_set(Some(k));
                                                                             state.notify("Prompt copied", false);
                                                                         });
                                                                     }
@@ -278,7 +278,7 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                         let k = n_key.clone();
                                                                         spawn_local(async move {
                                                                             let _ = copy_text(&txt).await;
-                                                                            copied_id.set(Some(k));
+                                                                            copied_id.try_set(Some(k));
                                                                             state.notify("Negative prompt copied", false);
                                                                         });
                                                                     }
@@ -326,7 +326,7 @@ pub fn HistoryTab(state: AppState) -> impl IntoView {
                                                                 let k = all_key.clone();
                                                                 spawn_local(async move {
                                                                     let _ = copy_text(&txt).await;
-                                                                    copied_id.set(Some(k));
+                                                                    copied_id.try_set(Some(k));
                                                                     state.notify("All metadata copied", false);
                                                                 });
                                                             }

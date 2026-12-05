@@ -163,7 +163,7 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                                                             let key = p_id.clone();
                                                             spawn_local(async move {
                                                                 let _ = copy_text(&txt).await;
-                                                                copied_id.set(Some(key));
+                                                                let _ = copied_id.try_set(Some(key));
                                                                 state.notify("Prompt copied", false);
                                                             });
                                                         }
@@ -209,7 +209,7 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                                                             let key = n_id.clone();
                                                             spawn_local(async move {
                                                                 let _ = copy_text(&txt).await;
-                                                                copied_id.set(Some(key));
+                                                                let _ = copied_id.try_set(Some(key));
                                                                 state.notify("Negative prompt copied", false);
                                                             });
                                                         }

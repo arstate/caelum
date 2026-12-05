@@ -310,8 +310,8 @@ impl AppState {
         let ms = if is_err { 4200 } else { 2400 };
         wasm_bindgen_futures::spawn_local(async move {
             gloo_timers::future::TimeoutFuture::new(ms).await;
-            if seq_sig.get_untracked() == next_seq {
-                toast_sig.set(None);
+            if seq_sig.try_get_untracked() == Some(next_seq) {
+                let _ = toast_sig.try_set(None);
             }
         });
     }
