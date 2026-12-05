@@ -183,6 +183,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                     } else {
                                         item.results.clone()
                                     };
+                                    let kw_key = kw.clone();
                                     view! {
                                         <div
                                             role="button"
@@ -192,6 +193,14 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                                 state.magic_idea.set(kw.clone());
                                                 state.active_tab.set(ActiveTab::Magic);
                                                 state.notify(format!("Queued in Magic: {}", kw), false);
+                                            }
+                                            on:keydown=move |ev| {
+                                                if ev.key() == "Enter" || ev.key() == " " {
+                                                    ev.prevent_default();
+                                                    state.magic_idea.set(kw_key.clone());
+                                                    state.active_tab.set(ActiveTab::Magic);
+                                                    state.notify(format!("Queued in Magic: {}", kw_key), false);
+                                                }
                                             }
                                         >
                                             <span class="trend-term-wrap">

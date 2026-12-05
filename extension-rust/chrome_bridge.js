@@ -78,22 +78,32 @@
             opts = {};
           }
         }
-        chrome.runtime.sendMessage({
-          action: 'scrapeTrends',
-          platform: opts.platform || 'adobe_stock',
-          region: opts.region || 'global',
-          keepOpen: Boolean(opts.keepOpen)
-        }, (res) => {
-          if (chrome.runtime.lastError) {
-            reject(chrome.runtime.lastError.message);
-            return;
-          }
-          if (res && res.success) {
-            resolve(JSON.stringify(res.data || []));
-          } else {
-            reject((res && res.error) || 'Failed to scrape trends');
-          }
-        });
+        const dispatch = (windowId) => {
+          chrome.runtime.sendMessage({
+            action: 'scrapeTrends',
+            platform: opts.platform || 'adobe_stock',
+            region: opts.region || 'global',
+            keepOpen: Boolean(opts.keepOpen),
+            windowId: typeof windowId === 'number' ? windowId : null
+          }, (res) => {
+            if (chrome.runtime.lastError) {
+              reject(chrome.runtime.lastError.message);
+              return;
+            }
+            if (res && res.success) {
+              resolve(JSON.stringify(res.data || []));
+            } else {
+              reject((res && res.error) || 'Failed to scrape trends');
+            }
+          });
+        };
+        if (chrome.windows && chrome.windows.getCurrent) {
+          chrome.windows.getCurrent((win) => {
+            dispatch(win && typeof win.id === 'number' ? win.id : null);
+          });
+        } else {
+          dispatch(null);
+        }
       });
     },
 

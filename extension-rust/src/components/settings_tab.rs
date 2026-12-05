@@ -325,10 +325,10 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                         max="2048"
                         class="input input-mono tabular-nums"
                         prop:value=move || state.min_image_size.get().to_string()
-                        on:input=move |ev| {
+                        on:change=move |ev| {
                             let v = event_target_value(&ev);
                             if let Ok(n) = v.parse::<u32>() {
-                                state.min_image_size.set(n.max(32));
+                                state.min_image_size.set(n.clamp(32, 2048));
                                 save_all();
                             }
                         }

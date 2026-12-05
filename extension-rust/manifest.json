@@ -37,7 +37,10 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["*://*.shutterstock.com/*/trends*"],
+      "matches": [
+        "*://*.shutterstock.com/*/trends*",
+        "*://*.shutterstock.com/trends*"
+      ],
       "js": ["trends_injector.js"],
       "run_at": "document_idle"
     }

@@ -106,10 +106,9 @@ fn parse_magic_response(raw: &str, idea: &str) -> Vec<PromptResult> {
         .trim_end_matches("```")
         .trim();
 
-    let json_slice = if let (Some(start), Some(end)) = (cleaned.find('['), cleaned.rfind(']')) {
-        &cleaned[start..=end]
-    } else {
-        cleaned
+    let json_slice = match (cleaned.find('['), cleaned.rfind(']')) {
+        (Some(start), Some(end)) if start < end => &cleaned[start..=end],
+        _ => cleaned,
     };
 
     if let Ok(items) = serde_json::from_str::<Vec<MagicItemJson>>(json_slice) {
@@ -333,31 +332,68 @@ async fn call_gemini_text(api_key: &str, model: &str, prompt: &str) -> Result<St
 }
 
 async fn send_gemini(url: &str, body: serde_json::Value) -> Result<String, String> {
-    let resp = Request::post(url)
-        .header("Content-Type", "application/json")
-        .json(&body)
-        .map_err(|e| e.to_string())?
-        .send()
-        .await
-        .map_err(|e| format!("Network error: {}", e))?;
+    let mut attempt = 0u32;
+    let max_attempts = 3u32;
+    let mut last_err = String::new();
 
-    let status = resp.status();
-    let json_val: serde_json::Value = resp
-        .json()
-        .await
-        .map_err(|e| format!("Invalid JSON ({}): {}", status, e))?;
+    while attempt < max_attempts {
+        if attempt > 0 {
+            let delay_ms = 750 * (1u32 << (attempt - 1));
+            gloo_timers::future::TimeoutFuture::new(delay_ms).await;
+        }
+        attempt += 1;
 
-    if status < 200 || status >= 300 {
-        let msg = json_val["error"]["message"]
-            .as_str()
-            .unwrap_or("Gemini API failed");
-        return Err(format!("HTTP {}: {}", status, msg));
+        let req = match Request::post(url)
+            .header("Content-Type", "application/json")
+            .json(&body)
+        {
+            Ok(r) => r,
+            Err(e) => return Err(e.to_string()),
+        };
+
+        let resp = match req.send().await {
+            Ok(r) => r,
+            Err(e) => {
+                last_err = format!("Network error: {}", e);
+                continue;
+            }
+        };
+
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        let json_val: serde_json::Value = match serde_json::from_str(&text) {
+            Ok(v) => v,
+            Err(_) => {
+                last_err = if text.is_empty() {
+                    format!("HTTP {} (empty body)", status)
+                } else {
+                    format!("HTTP {}: {}", status, text.chars().take(160).collect::<String>())
+                };
+                if status == 429 || status >= 500 {
+                    continue;
+                }
+                return Err(last_err);
+            }
+        };
+
+        if status < 200 || status >= 300 {
+            let msg = json_val["error"]["message"]
+                .as_str()
+                .unwrap_or("Gemini API failed");
+            last_err = format!("HTTP {}: {}", status, msg);
+            if status == 429 || status >= 500 {
+                continue;
+            }
+            return Err(last_err);
+        }
+
+        if let Some(content) = json_val["candidates"][0]["content"]["parts"][0]["text"].as_str() {
+            return Ok(content.to_string());
+        }
+        last_err = "Empty Gemini response".to_string();
     }
 
-    json_val["candidates"][0]["content"]["parts"][0]["text"]
-        .as_str()
-        .map(|s| s.to_string())
-        .ok_or_else(|| "Empty Gemini response".to_string())
+    Err(last_err)
 }
 
 #[cfg(test)]
@@ -389,6 +425,14 @@ mod tests {
         assert_eq!(res[1].id, "magic-2");
         assert_eq!(res[1].title, "Variation 2");
         assert!(res[1].negative_prompt.contains("blurry"));
+    }
+
+    #[test]
+    fn test_parse_magic_response_reversed_brackets_no_panic() {
+        let raw = "Here is ] some weird [ text without valid json";
+        let res = parse_magic_response(raw, "mountain lake");
+        assert_eq!(res.len(), 1);
+        assert_eq!(res[0].id, "magic-fallback-1");
     }
 
     #[test]

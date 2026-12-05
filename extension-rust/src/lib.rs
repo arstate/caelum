@@ -44,6 +44,8 @@ fn App() -> impl IntoView {
                 "groq_keys",
                 "min_image_size",
                 HISTORY_STORAGE_KEY,
+                "pendingMagicKeyword",
+                "pendingContextScrape",
             ];
             if let Ok(json_str) = storage_get(&keys).await {
                 if let Ok(parsed) = serde_json::from_str::<PersistedSettings>(&json_str) {
@@ -53,6 +55,23 @@ fn App() -> impl IntoView {
                 {
                     if let Some(entries) = hist_payload.caelum_prompt_history_v1 {
                         state.history.set(entries);
+                    }
+                }
+                if let Ok(val) = serde_json::from_str::<serde_json::Value>(&json_str) {
+                    if let Some(kw) = val.get("pendingMagicKeyword").and_then(|v| v.as_str()) {
+                        if !kw.trim().is_empty() {
+                            state.magic_idea.set(kw.to_string());
+                            state.active_tab.set(ActiveTab::Magic);
+                            let _ = crate::bridge::storage_set(r#"{"pendingMagicKeyword":""}"#).await;
+                        }
+                    }
+                    if val
+                        .get("pendingContextScrape")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false)
+                    {
+                        state.active_tab.set(ActiveTab::Studio);
+                        let _ = crate::bridge::storage_set(r#"{"pendingContextScrape":false}"#).await;
                     }
                 }
             }

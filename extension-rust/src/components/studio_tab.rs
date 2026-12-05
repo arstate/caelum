@@ -118,7 +118,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                         .filter(|(_, img)| {
                             let w = img.width.unwrap_or(0);
                             let h = img.height.unwrap_or(0);
-                            w >= min_sz || h >= min_sz
+                            w >= min_sz && h >= min_sz
                         })
                         .map(|(i, img)| QueueItem {
                             id: format!("scr-{}", i),
@@ -368,9 +368,9 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
         }
     };
 
-    let has_queue = Signal::derive(move || !state.queue.with(|q| q.is_empty()));
-    let queue_count = Signal::derive(move || state.queue.with(|q| q.len()));
-    let queue_sel_count = Signal::derive(move || state.queue.with(|q| q.iter().filter(|i| i.selected).count()));
+    let has_queue = Memo::new(move |_| !state.queue.with(|q| q.is_empty()));
+    let queue_count = Memo::new(move |_| state.queue.with(|q| q.len()));
+    let queue_sel_count = Memo::new(move |_| state.queue.with(|q| q.iter().filter(|i| i.selected).count()));
 
     view! {
         <section class="tab-panel tab-panel-enter">
@@ -472,7 +472,13 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                                 multiple=true
                                 style="display:none"
                                 node_ref=file_input_ref
-                                on:change=on_file_change
+                                on:click=|ev| ev.stop_propagation()
+                                on:change=move |ev| {
+                                    on_file_change(ev);
+                                    if let Some(input) = file_input_ref.get_untracked() {
+                                        input.set_value("");
+                                    }
+                                }
                             />
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>

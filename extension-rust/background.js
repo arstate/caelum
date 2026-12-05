@@ -14,6 +14,7 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'scrapeImages' && tab) {
+    chrome.storage.local.set({ pendingContextScrape: true }).catch(() => {});
     chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
     setTimeout(() => {
       chrome.runtime.sendMessage({
@@ -94,7 +95,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           console.warn('Scraping warning:', chrome.runtime.lastError.message);
         }
         if (results && results.length > 0) {
-          const allImages = results.flatMap(frameResult => frameResult.result || []);
+          const allImages = results.flatMap(frameResult => (frameResult && frameResult.result) || []);
           const seenUrls = new Set();
           const uniqueImages = [];
           allImages.forEach(img => {
@@ -122,9 +123,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         if (contentType && !contentType.startsWith('image/') && !contentType.includes('octet-stream')) {
           throw new Error(`Unexpected content-type: ${contentType}`);
         }
+        const rawType = (response.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+        const mime = rawType.startsWith('image/') ? rawType : 'image/jpeg';
         const buf = await response.arrayBuffer();
         const base64Data = arrayBufferToBase64(buf);
-        sendResponse({ success: true, base64: base64Data });
+        sendResponse({ success: true, base64: `data:${mime};base64,${base64Data}` });
       })
       .catch(error => {
         sendResponse({ success: false, error: error.message });
@@ -141,7 +144,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
     let targetTabId = null;
     let finished = false;
+    let responded = false;
     let safetyTimer = null;
+
+    const replyOnce = (payload) => {
+      if (responded) return;
+      responded = true;
+      sendResponse(payload);
+    };
 
     const cleanup = () => {
       if (safetyTimer) {
@@ -158,20 +168,23 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         function: extractTrendsData,
         args: [platform]
       }, (results) => {
-        if (!keepOpen) {
-          chrome.tabs.remove(tabId).catch(() => {});
-        }
         if (chrome.runtime.lastError) {
-          sendResponse({ success: false, error: chrome.runtime.lastError.message });
+          if (!keepOpen) chrome.tabs.remove(tabId).catch(() => {});
+          replyOnce({ success: false, error: chrome.runtime.lastError.message });
           return;
         }
         const payload = results && results[0] && results[0].result;
         if (payload && payload.blocked) {
-          sendResponse({ success: false, error: payload.blocked });
-        } else if (payload && Array.isArray(payload.items) && payload.items.length > 0) {
-          sendResponse({ success: true, data: payload.items });
+          replyOnce({ success: false, error: payload.blocked });
+          return;
+        }
+        if (!keepOpen) {
+          chrome.tabs.remove(tabId).catch(() => {});
+        }
+        if (payload && Array.isArray(payload.items) && payload.items.length > 0) {
+          replyOnce({ success: true, data: payload.items });
         } else {
-          sendResponse({ success: false, error: 'No trends found on page (enable Keep Tab Open to inspect)' });
+          replyOnce({ success: false, error: 'No trends found on page (enable Keep Tab Open to inspect)' });
         }
       });
     };
@@ -180,7 +193,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (targetTabId !== null && tid === targetTabId && !finished) {
         finished = true;
         cleanup();
-        sendResponse({ success: false, error: 'Trends tab was closed before extraction' });
+        replyOnce({ success: false, error: 'Trends tab was closed before extraction' });
       }
     };
 
@@ -200,76 +213,67 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         finished = true;
         cleanup();
         if (targetTabId !== null) {
-          runExtraction(targetTabId);
+          chrome.tabs.get(targetTabId, (t) => {
+            if (chrome.runtime.lastError || !t) {
+              replyOnce({ success: false, error: 'Trends tab closed before completion' });
+              return;
+            }
+            runExtraction(targetTabId);
+          });
         } else {
-          sendResponse({ success: false, error: 'Trends tab creation timed out' });
+          replyOnce({ success: false, error: 'Trends tab creation timed out' });
         }
       }
-    }, 15000);
+    }, 25000);
 
-    chrome.tabs.create({ url: targetUrl, active: true }, (tab) => {
-      if (!tab || !tab.id) {
-        if (!finished) {
+    const openInWindow = (winId) => {
+      const createOpts = { url: targetUrl, active: true };
+      if (typeof winId === 'number') createOpts.windowId = winId;
+      chrome.tabs.create(createOpts, (tab) => {
+        if (chrome.runtime.lastError || !tab || !tab.id) {
+          if (!finished) {
+            finished = true;
+            cleanup();
+            replyOnce({
+              success: false,
+              error: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'Failed to open trends tab'
+            });
+          }
+          return;
+        }
+        targetTabId = tab.id;
+        if (typeof tab.windowId === 'number') {
+          chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+          groupTrendsTab(targetTabId, tab.windowId, groupTitle);
+        }
+
+        if (tab.status === 'complete' && !finished) {
           finished = true;
           cleanup();
-          sendResponse({ success: false, error: 'Failed to open trends tab' });
+          runExtraction(targetTabId);
         }
-        return;
-      }
-      targetTabId = tab.id;
-      groupTrendsTab(targetTabId, tab.windowId, groupTitle);
+      });
+    };
 
-      if (tab.status === 'complete' && !finished) {
-        finished = true;
-        cleanup();
-        runExtraction(targetTabId);
-      }
-    });
+    if (typeof message.windowId === 'number') {
+      openInWindow(message.windowId);
+    } else if (chrome.windows && chrome.windows.getLastFocused) {
+      chrome.windows.getLastFocused({ windowTypes: ['normal'] }, (win) => {
+        openInWindow(win && typeof win.id === 'number' ? win.id : null);
+      });
+    } else {
+      openInWindow(null);
+    }
     return true;
   }
 
   if (message.action === 'useKeywordFromTrends') {
+    chrome.storage.local.set({ pendingMagicKeyword: message.keyword || '' }).catch(() => {});
     chrome.runtime.sendMessage({
       action: 'fillMagicPrompt',
       keyword: message.keyword
     }).catch(() => {});
     sendResponse({ success: true });
-    return true;
-  }
-
-  if (message.action === 'checkUpdate') {
-    const currentVersion = chrome.runtime.getManifest().version || '0.0.0';
-    fetch('https://api.github.com/repos/arstate/caelum/releases/latest', {
-      headers: {
-        Accept: 'application/vnd.github+json'
-      }
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`GitHub API HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        const assets = Array.isArray(data.assets) ? data.assets : [];
-        const zipAsset = assets.find((a) =>
-          a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.zip') && a.browser_download_url
-        );
-        const downloadUrl = (zipAsset && zipAsset.browser_download_url) || data.zipball_url || '';
-        sendResponse({
-          success: true,
-          currentVersion,
-          tagName: data.tag_name || '',
-          body: data.body || '',
-          downloadUrl,
-          htmlUrl: data.html_url || ''
-        });
-      })
-      .catch((err) => {
-        sendResponse({
-          success: false,
-          currentVersion,
-          error: err.message || 'Failed to check updates'
-        });
-      });
     return true;
   }
 
@@ -355,15 +359,15 @@ async function extractTrendsData(platform) {
     if (platform === 'shutterstock') {
       const rows = document.querySelectorAll('table tbody tr, [data-automation="results-cell"]');
       rows.forEach((node) => {
-        const row = node.tagName === 'TR' ? node : node.closest('tr');
+        const row = node.tagName === 'TR' ? node : node.closest('tr, a, [data-automation="trend-card"]');
         if (!row) return;
         const cells = row.querySelectorAll('td');
-        const termCell = row.querySelector('[data-automation="results-cell"]') || cells[1] || cells[0];
-        if (!termCell) return;
-        const term = (termCell.innerText || '').trim();
-        if (!term || seenTerms.has(term.toLowerCase())) return;
+        const termEl = row.querySelector('h2, h3, [data-automation="trend-term"], [data-automation="results-cell"]') || cells[1] || cells[0] || row;
+        const imgEl = row.querySelector('img[alt]');
+        const term = ((termEl && termEl.innerText) || (imgEl && imgEl.getAttribute('alt')) || '').split('\n')[0].trim();
+        if (!term || term.length < 2 || seenTerms.has(term.toLowerCase())) return;
         seenTerms.add(term.toLowerCase());
-        const linkEl = termCell.querySelector('a') || row.querySelector('a[href]');
+        const linkEl = row.tagName === 'A' ? row : (row.querySelector('a[href]') || row.closest('a'));
         const url = linkEl ? linkEl.href : window.location.href;
         const results = cells[2] ? (cells[2].innerText || '').trim() : '';
         const demand = cells[3] ? (cells[3].innerText || '').trim() : '';
@@ -372,8 +376,8 @@ async function extractTrendsData(platform) {
       });
 
       if (trends.length === 0) {
-        document.querySelectorAll('a[href*="/search/"], h2, h3').forEach((el) => {
-          const term = (el.innerText || '').trim();
+        document.querySelectorAll('main a[href*="/search/"], main h2, main h3').forEach((el) => {
+          const term = (el.innerText || '').split('\n')[0].trim();
           if (term && term.length > 2 && term.length < 70 && !seenTerms.has(term.toLowerCase())) {
             seenTerms.add(term.toLowerCase());
             const linkEl = el.closest('a') || el.querySelector('a');
@@ -390,10 +394,10 @@ async function extractTrendsData(platform) {
       }
     } else {
       const selectors = [
-        '[data-t="search-result-cell"] a[href*="/images/"], [data-t="search-result-cell"] img',
-        'div[data-testid="search-result-cell"] a[href], div[data-testid="search-result-cell"] img',
-        '.search-result-cell a[href], .search-result-cell img',
-        'a[href*="/images/"][title], a[href*="/video/"][title], img[alt]'
+        '[data-t="search-result-cell"] a[href*="/images/"], [data-t="search-result-cell"] img[alt]',
+        'div[data-testid="search-result-cell"] a[href], div[data-testid="search-result-cell"] img[alt]',
+        '.search-result-cell a[href], .search-result-cell img[alt]',
+        'a[href*="/images/"][title], a[href*="/video/"][title], a[href*="/images/"] img[alt]'
       ];
       const candidates = document.querySelectorAll(selectors.join(', '));
       candidates.forEach((el) => {
