@@ -249,7 +249,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                         on:click=on_harvest
                     >
                         <svg
-                            class=move || if state.is_busy.get() { "accent-icon spin-once" } else { "accent-icon" }
+                            class="accent-icon"
                             width="13"
                             height="13"
                             viewBox="0 0 24 24"

@@ -416,7 +416,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                                 disabled=move || state.is_busy.get()
                                 on:click=on_scrape
                             >
-                                <svg class=move || if state.is_busy.get() { "accent-icon spin-once" } else { "accent-icon" } width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <svg class="accent-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
                                     <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
                                     <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
@@ -761,7 +761,7 @@ pub fn StudioTab(state: AppState) -> impl IntoView {
                         disabled=move || state.is_busy.get()
                         on:click=on_generate
                     >
-                        <svg class=move || if state.is_busy.get() { "spin-once" } else { "" } width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
                             <path d="M20 3v4"></path>
                             <path d="M22 5h-4"></path>
