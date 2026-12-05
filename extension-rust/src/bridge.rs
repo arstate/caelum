@@ -13,6 +13,9 @@ extern "C" {
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = scrapeTrends)]
     fn js_scrape_trends(options_json: &str) -> Promise;
 
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = closeTrendsTabs)]
+    fn js_close_trends_tabs() -> Promise;
+
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = storageGet)]
     fn js_storage_get(keys_json: &str) -> Promise;
 
@@ -60,6 +63,11 @@ pub async fn fetch_image_base64(url: &str) -> Result<String, String> {
 pub async fn scrape_trends(options_json: &str) -> Result<String, String> {
     let val = JsFuture::from(js_scrape_trends(options_json)).await.map_err(err_str)?;
     val.as_string().ok_or_else(|| "Invalid scrapeTrends response".to_string())
+}
+
+pub async fn close_trends_tabs() -> Result<(), String> {
+    let _ = JsFuture::from(js_close_trends_tabs()).await.map_err(err_str)?;
+    Ok(())
 }
 
 pub async fn storage_get(keys: &[&str]) -> Result<String, String> {

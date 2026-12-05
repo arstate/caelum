@@ -83,6 +83,7 @@
             action: 'scrapeTrends',
             platform: opts.platform || 'adobe_stock',
             region: opts.region || 'global',
+            assetType: opts.assetType || 'all',
             keepOpen: Boolean(opts.keepOpen),
             windowId: typeof windowId === 'number' ? windowId : null
           }, (res) => {
@@ -126,6 +127,18 @@
           }
           resolve(JSON.stringify(out));
         }
+      });
+    },
+
+    closeTrendsTabs: function () {
+      return new Promise((resolve) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          resolve(false);
+          return;
+        }
+        chrome.runtime.sendMessage({ action: 'closeTrendsTabs' }, () => {
+          resolve(true);
+        });
       });
     },
 

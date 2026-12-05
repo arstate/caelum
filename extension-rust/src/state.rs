@@ -150,16 +150,17 @@ impl Default for EnhanceOptions {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TrendItem {
     pub term: String,
     pub results: String,
     pub demand: String,
     pub growth: String,
-    #[serde(default)]
     pub url: String,
-    #[serde(default)]
     pub platform: String,
+    pub asset_type: String,
+    pub thumb_url: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -229,6 +230,7 @@ pub struct AppState {
     pub trends: RwSignal<Vec<TrendItem>>,
     pub trend_platform: RwSignal<String>,
     pub trend_region: RwSignal<String>,
+    pub trend_asset_type: RwSignal<String>,
     pub trend_keep_open: RwSignal<bool>,
     pub checking_update: RwSignal<bool>,
     pub applying_update: RwSignal<bool>,
@@ -273,6 +275,7 @@ impl AppState {
             trends: RwSignal::new(Vec::new()),
             trend_platform: RwSignal::new("adobe_stock".to_string()),
             trend_region: RwSignal::new("global".to_string()),
+            trend_asset_type: RwSignal::new("all".to_string()),
             trend_keep_open: RwSignal::new(false),
             checking_update: RwSignal::new(false),
             applying_update: RwSignal::new(false),

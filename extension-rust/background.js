@@ -53,6 +53,27 @@ const TREND_URLS = {
   }
 };
 
+function buildTrendUrl(platform, region, assetType) {
+  const base = (TREND_URLS[platform] && TREND_URLS[platform][region]) || TREND_URLS.adobe_stock.global;
+  if (platform === 'shutterstock') {
+    const typePathMap = {
+      photo: '/images',
+      vector: '/vectors',
+      illust: '/illustrations',
+      video: '/video'
+    };
+    const suffix = typePathMap[assetType] || '';
+    return suffix ? `${base}${suffix}` : base;
+  }
+  const filterMap = {
+    photo: '&filters%5Bcontent_type%3Aphoto%5D=1',
+    vector: '&filters%5Bcontent_type%3Azip_vector%5D=1',
+    illust: '&filters%5Bcontent_type%3Aillustration%5D=1',
+    video: '&filters%5Bcontent_type%3Avideo%5D=1'
+  };
+  return `${base}${filterMap[assetType] || ''}`;
+}
+
 function buildTrendsGroupTitle(platform, region) {
   const plat = platform === 'shutterstock' ? 'SS' : 'Adobe';
   const regMap = {
@@ -63,6 +84,26 @@ function buildTrendsGroupTitle(platform, region) {
     americas: 'Americas'
   };
   return `${plat} • ${regMap[region] || 'Global'}`;
+}
+
+async function closeAllTrendsGroupTabs() {
+  try {
+    if (!chrome.tabGroups || !chrome.tabs) return;
+    const groups = await chrome.tabGroups.query({});
+    const trendGroupIds = new Set(
+      (groups || [])
+        .filter((g) => g.title && (g.title.startsWith('Adobe •') || g.title.startsWith('SS •')))
+        .map((g) => g.id)
+    );
+    if (trendGroupIds.size === 0) return;
+    const tabs = await chrome.tabs.query({});
+    const toRemove = (tabs || []).filter((t) => trendGroupIds.has(t.groupId)).map((t) => t.id);
+    if (toRemove.length > 0) {
+      await chrome.tabs.remove(toRemove);
+    }
+  } catch (err) {
+    console.warn('closeAllTrendsGroupTabs warning:', err);
+  }
 }
 
 async function groupTrendsTab(tabId, windowId, title) {
@@ -135,11 +176,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
+  if (message.action === 'closeTrendsTabs') {
+    closeAllTrendsGroupTabs().finally(() => {
+      sendResponse({ success: true });
+    });
+    return true;
+  }
+
   if (message.action === 'scrapeTrends') {
     const platform = message.platform === 'shutterstock' ? 'shutterstock' : 'adobe_stock';
     const region = (TREND_URLS[platform] && TREND_URLS[platform][message.region]) ? message.region : 'global';
+    const assetType = ['all', 'photo', 'vector', 'illust', 'video'].includes(message.assetType) ? message.assetType : 'all';
     const keepOpen = Boolean(message.keepOpen);
-    const targetUrl = TREND_URLS[platform][region];
+    const targetUrl = buildTrendUrl(platform, region, assetType);
     const groupTitle = buildTrendsGroupTitle(platform, region);
 
     let targetTabId = null;
@@ -166,7 +215,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       chrome.scripting.executeScript({
         target: { tabId },
         function: extractTrendsData,
-        args: [platform]
+        args: [platform, assetType]
       }, (results) => {
         if (chrome.runtime.lastError) {
           if (!keepOpen) chrome.tabs.remove(tabId).catch(() => {});
@@ -180,6 +229,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
         if (!keepOpen) {
           chrome.tabs.remove(tabId).catch(() => {});
+          closeAllTrendsGroupTabs();
         }
         if (payload && Array.isArray(payload.items) && payload.items.length > 0) {
           replyOnce({ success: true, data: payload.items });
@@ -244,7 +294,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         targetTabId = tab.id;
         if (typeof tab.windowId === 'number') {
           chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
-          groupTrendsTab(targetTabId, tab.windowId, groupTitle);
+          if (keepOpen) {
+            groupTrendsTab(targetTabId, tab.windowId, groupTitle);
+          }
         }
 
         if (tab.status === 'complete' && !finished) {
@@ -323,9 +375,30 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 });
 
-async function extractTrendsData(platform) {
+async function extractTrendsData(platform, assetType = 'all') {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const jitter = () => 1400 + Math.floor(Math.random() * 800);
+
+  const inferType = (url, text, fallbackType) => {
+    if (fallbackType && fallbackType !== 'all') return fallbackType;
+    const hay = `${url || ''} ${text || ''}`.toLowerCase();
+    if (hay.includes('/video') || hay.includes('footage') || hay.includes('4k') || hay.includes('hd')) return 'video';
+    if (hay.includes('vector') || hay.includes('eps') || hay.includes('svg')) return 'vector';
+    if (hay.includes('illust')) return 'illust';
+    return 'photo';
+  };
+
+  const pickThumb = (container) => {
+    if (!container) return '';
+    const img = container.tagName === 'IMG' ? container : container.querySelector('img');
+    if (img) {
+      const src = img.currentSrc || img.src || img.getAttribute('data-src') || '';
+      if (src && !src.startsWith('data:')) return src;
+    }
+    const video = container.querySelector('video[poster]');
+    if (video) return video.getAttribute('poster') || '';
+    return '';
+  };
 
   const isBlocked = () => {
     const t = (document.title || '').toLowerCase();
@@ -372,7 +445,17 @@ async function extractTrendsData(platform) {
         const results = cells[2] ? (cells[2].innerText || '').trim() : '';
         const demand = cells[3] ? (cells[3].innerText || '').trim() : '';
         const growth = cells[4] ? (cells[4].innerText || '').trim() : '';
-        trends.push({ term, results, demand, growth, url, platform: 'shutterstock' });
+        const thumbUrl = pickThumb(row);
+        trends.push({
+          term,
+          results,
+          demand,
+          growth,
+          url,
+          platform: 'shutterstock',
+          asset_type: inferType(url, term, assetType),
+          thumb_url: thumbUrl
+        });
       });
 
       if (trends.length === 0) {
@@ -381,13 +464,17 @@ async function extractTrendsData(platform) {
           if (term && term.length > 2 && term.length < 70 && !seenTerms.has(term.toLowerCase())) {
             seenTerms.add(term.toLowerCase());
             const linkEl = el.closest('a') || el.querySelector('a');
+            const url = linkEl ? linkEl.href : window.location.href;
+            const thumbUrl = pickThumb(linkEl || el.parentElement);
             trends.push({
               term,
               results: '',
               demand: '',
               growth: '',
-              url: linkEl ? linkEl.href : window.location.href,
-              platform: 'shutterstock'
+              url,
+              platform: 'shutterstock',
+              asset_type: inferType(url, term, assetType),
+              thumb_url: thumbUrl
             });
           }
         });
@@ -401,6 +488,7 @@ async function extractTrendsData(platform) {
       ];
       const candidates = document.querySelectorAll(selectors.join(', '));
       candidates.forEach((el) => {
+        const cell = el.closest('[data-t="search-result-cell"], div[data-testid="search-result-cell"], .search-result-cell');
         const anchor = el.closest('a') || (el.tagName === 'A' ? el : null);
         const img = el.tagName === 'IMG' ? el : el.querySelector('img');
         const rawTitle = (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
@@ -412,13 +500,16 @@ async function extractTrendsData(platform) {
         if (seenTerms.has(key)) return;
         seenTerms.add(key);
         const url = anchor && anchor.href ? anchor.href : window.location.href;
+        const thumbUrl = pickThumb(cell || anchor || el);
         trends.push({
           term: cleanTerm,
           results: '',
           demand: 'Top Downloads',
           growth: '',
           url,
-          platform: 'adobe_stock'
+          platform: 'adobe_stock',
+          asset_type: inferType(url, cleanTerm, assetType),
+          thumb_url: thumbUrl
         });
       });
     }
