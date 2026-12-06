@@ -68,15 +68,15 @@
       '  vec3 col = u_bg;',
       '  float dist = length(p) * 1.5;',
       '  float vignette = 1.0 - smoothstep(0.3, 1.2, dist);',
-      '  col = mix(col, u_colors[0], smoothstep(-0.2, 0.5, n1) * 0.72);',
-      '  col = mix(col, u_colors[1], smoothstep(-0.1, 0.6, n2) * 0.58);',
-      '  col = mix(col, u_colors[2], smoothstep(-0.3, 0.4, n3) * 0.48);',
-      '  col = mix(col, u_colors[3], smoothstep(0.0, 0.7, n1 * n2) * 0.45);',
-      '  float glow = smoothstep(0.85, 0.0, dist) * 0.22;',
+      '  col = mix(col, u_colors[0], smoothstep(0.0, 0.7, n1) * 0.28);',
+      '  col = mix(col, u_colors[1], smoothstep(0.1, 0.8, n2) * 0.18);',
+      '  col = mix(col, u_colors[2], smoothstep(-0.1, 0.7, n3) * 0.20);',
+      '  col = mix(col, u_colors[3], smoothstep(-0.2, 0.5, n1 * n2) * 0.75);',
+      '  float glow = smoothstep(0.75, 0.0, dist) * 0.06;',
       '  col += u_colors[1] * glow;',
-      '  col = mix(col * 0.35, col, vignette);',
+      '  col = mix(col * 0.12, col, vignette);',
       '  float grain = fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453 + u_time);',
-      '  col += (grain - 0.5) * u_grain * 0.08;',
+      '  col += (grain - 0.5) * u_grain * 0.05;',
       '  gl_FragColor = vec4(col, 1.0);',
       '}'
     ].join('\n');
@@ -134,13 +134,13 @@
       ];
     };
 
-    // Caelum Obsidian-Crimson-Orange palette
-    const bgRgb = hexToRgb('#0D0303');
+    // Caelum Obsidian-dominant palette with subtle crimson/amber mist
+    const bgRgb = hexToRgb('#090203');
     const paletteFlat = new Float32Array([
-      ...hexToRgb('#5A0A26'), // deep crimson mist
-      ...hexToRgb('#FF7A1A'), // warm amber glow
-      ...hexToRgb('#FF0055'), // neon crimson accent
-      ...hexToRgb('#0D0303')  // obsidian void
+      ...hexToRgb('#330615'), // deep dark crimson mist
+      ...hexToRgb('#6E2808'), // subtle ember glow
+      ...hexToRgb('#24040E'), // dark plum/crimson shadow
+      ...hexToRgb('#090203')  // pure obsidian void
     ]);
 
     const speed = 1.6;

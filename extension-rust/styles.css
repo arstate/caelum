@@ -97,7 +97,7 @@ body::-webkit-scrollbar-button {
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
-  opacity: 0.45;
+  opacity: 0.22;
 }
 
 .orb {
