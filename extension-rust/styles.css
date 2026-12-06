@@ -1759,6 +1759,15 @@ body:has(#queue-card.queue-fullscreen) .bottom-dock {
   box-shadow: 0 4px 14px -2px rgba(255, 122, 26, 0.52);
 }
 
+.trend-hero-media .trend-type-pill {
+  top: 10px;
+  left: 42px;
+  bottom: auto;
+  right: auto;
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
 .trend-hero-metric {
   position: absolute;
   top: 10px;

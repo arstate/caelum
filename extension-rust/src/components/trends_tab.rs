@@ -372,13 +372,9 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                         </section>
                     }.into_any()
                 } else {
-                    let mut iter = filtered.into_iter().enumerate();
-                    let hero = iter.next();
-                    let rest: Vec<(usize, TrendItem)> = iter.collect();
-
                     view! {
                         <div class="trend-feed">
-                            {hero.map(|(idx, item)| {
+                            {filtered.into_iter().enumerate().map(|(idx, item)| {
                                 let item_studio = item.clone();
                                 let term_magic = item.term.clone();
                                 let item_url = item.url.clone();
@@ -389,6 +385,12 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                 let badge = asset_type_badge(&item.asset_type);
                                 let (metric_text, highlight) = metric_summary(&item);
                                 let rank = idx + 1;
+                                let is_top = rank == 1;
+                                let badge_class = match item.asset_type.as_str() {
+                                    "vector" | "illust" => "trend-type-pill warm",
+                                    "video" => "trend-type-pill crimson",
+                                    _ => "trend-type-pill ice",
+                                };
 
                                 view! {
                                     <article class="trend-card trend-hero trend-row-glass">
@@ -409,15 +411,16 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                                 }.into_any()
                                             }}
                                             <div class="trend-hero-scrim"></div>
-                                            <span class="trend-rank-badge rank-top tabular-nums">{rank}</span>
+                                            <span class=if is_top { "trend-rank-badge rank-top tabular-nums" } else { "trend-rank-badge tabular-nums" }>{rank}</span>
                                             <span class=if highlight { "trend-hero-metric highlight tabular-nums" } else { "trend-hero-metric tabular-nums" }>
                                                 {metric_text.clone()}
                                             </span>
+                                            <span class=badge_class>{badge}</span>
                                             <div class="trend-hero-footer">
                                                 <div class="trend-hero-info">
                                                     <h3 class="trend-hero-title">{item.term}</h3>
                                                     <p class="trend-hero-meta">
-                                                        {format!("{} · {} · #1", badge, plat)}
+                                                        {format!("{} · {} · #{}", badge, plat, rank)}
                                                     </p>
                                                 </div>
                                                 <div class="trend-action-cluster">
@@ -475,110 +478,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                         </div>
                                     </article>
                                 }
-                            })}
-
-                            {(!rest.is_empty()).then(|| view! {
-                                <div class="trend-bento-grid">
-                                    {rest.into_iter().map(|(idx, item)| {
-                                        let item_studio = item.clone();
-                                        let term_magic = item.term.clone();
-                                        let item_url = item.url.clone();
-                                        let has_url = !item_url.is_empty();
-                                        let has_thumb = !item.thumb_url.is_empty();
-                                        let thumb = item.thumb_url.clone();
-                                        let plat = platform_short(&item.platform);
-                                        let badge = asset_type_badge(&item.asset_type);
-                                        let (metric_text, highlight) = metric_summary(&item);
-                                        let rank = idx + 1;
-                                        let badge_class = match item.asset_type.as_str() {
-                                            "vector" | "illust" => "trend-type-pill warm",
-                                            "video" => "trend-type-pill crimson",
-                                            _ => "trend-type-pill ice",
-                                        };
-
-                                        view! {
-                                            <article class="trend-card trend-grid-card trend-row-glass">
-                                                <div class="trend-card-thumb-wrap">
-                                                    {if has_thumb {
-                                                        view! {
-                                                            <img src=thumb alt=item.term.clone() loading="lazy" class="trend-card-thumb" />
-                                                        }.into_any()
-                                                    } else {
-                                                        view! {
-                                                            <div class="trend-card-placeholder">
-                                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                                                    <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-                                                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                                                    <path d="m21 15-5-5L5 21"></path>
-                                                                </svg>
-                                                            </div>
-                                                        }.into_any()
-                                                    }}
-                                                    <span class="trend-rank-badge small tabular-nums">{rank}</span>
-                                                    <span class=badge_class>{badge}</span>
-                                                </div>
-                                                <div class="trend-card-body">
-                                                    <h3 class="trend-card-title">{item.term}</h3>
-                                                    <span class=if highlight { "trend-card-metric highlight tabular-nums" } else { "trend-card-metric tabular-nums" }>
-                                                        {format!("{} · {}", plat, metric_text)}
-                                                    </span>
-                                                </div>
-                                                <div class="trend-card-actions">
-                                                    <button
-                                                        type="button"
-                                                        class="tactile trend-card-btn"
-                                                        title="Send thumbnail to Studio"
-                                                        aria-label="Send to Studio"
-                                                        on:click=move |_| send_to_studio(item_studio.clone())
-                                                    >
-                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                            <rect width="7" height="7" x="3" y="3" rx="1"></rect>
-                                                            <rect width="7" height="7" x="14" y="3" rx="1"></rect>
-                                                            <rect width="7" height="7" x="14" y="14" rx="1"></rect>
-                                                            <rect width="7" height="7" x="3" y="14" rx="1"></rect>
-                                                        </svg>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="tactile trend-card-btn accent"
-                                                        title="Use keyword in Magic"
-                                                        aria-label="Use in Magic"
-                                                        on:click=move |_| send_to_magic(term_magic.clone())
-                                                    >
-                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                            <line x1="21" x2="14" y1="4" y2="4"></line>
-                                                            <line x1="10" x2="3" y1="4" y2="4"></line>
-                                                            <line x1="21" x2="12" y1="12" y2="12"></line>
-                                                            <line x1="8" x2="3" y1="12" y2="12"></line>
-                                                            <line x1="21" x2="16" y1="20" y2="20"></line>
-                                                            <line x1="12" x2="3" y1="20" y2="20"></line>
-                                                            <line x1="14" x2="14" y1="2" y2="6"></line>
-                                                            <line x1="8" x2="8" y1="10" y2="14"></line>
-                                                            <line x1="16" x2="16" y1="18" y2="22"></line>
-                                                        </svg>
-                                                    </button>
-                                                    {has_url.then(|| view! {
-                                                        <a
-                                                            href=item_url
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            class="tactile trend-card-btn"
-                                                            title="Open source tab"
-                                                            aria-label="Open Source"
-                                                        >
-                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                                                <polyline points="15 3 21 3 21 9"></polyline>
-                                                                <line x1="10" y1="14" x2="21" y2="3"></line>
-                                                            </svg>
-                                                        </a>
-                                                    })}
-                                                </div>
-                                            </article>
-                                        }
-                                    }).collect_view()}
-                                </div>
-                            })}
+                            }).collect_view()}
                         </div>
                     }.into_any()
                 }
