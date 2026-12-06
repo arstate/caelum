@@ -53,8 +53,9 @@ const TREND_URLS = {
   }
 };
 
-function buildTrendUrl(platform, region, assetType, sortBy) {
+function buildTrendUrl(platform, region, assetType, sortBy, page = 1) {
   const base = (TREND_URLS[platform] && TREND_URLS[platform][region]) || TREND_URLS.adobe_stock.global;
+  const pageNum = Math.max(1, Number(page) || 1);
   if (platform === 'shutterstock') {
     const ssSortMap = {
       downloads: 'popular',
@@ -65,15 +66,16 @@ function buildTrendUrl(platform, region, assetType, sortBy) {
     };
     const ssSort = ssSortMap[sortBy] || 'popular';
     const root = base.replace(/\/search$/, '');
+    const pageParam = pageNum > 1 ? `&page=${pageNum}` : '';
     if (assetType === 'video') {
-      return `${root}/video/search?sort=${ssSort}`;
+      return `${root}/video/search?sort=${ssSort}${pageParam}`;
     }
     const typeQueryMap = {
       photo: '&image_type=photo',
       vector: '&image_type=vector',
       illust: '&image_type=illustration'
     };
-    return `${base}?sort=${ssSort}${typeQueryMap[assetType] || ''}`;
+    return `${base}?sort=${ssSort}${typeQueryMap[assetType] || ''}${pageParam}`;
   }
   const adobeOrderMap = {
     downloads: 'nb_downloads',
@@ -89,7 +91,8 @@ function buildTrendUrl(platform, region, assetType, sortBy) {
     illust: '&filters%5Bcontent_type%3Aillustration%5D=1',
     video: '&filters%5Bcontent_type%3Avideo%5D=1'
   };
-  return `${base}?order=${order}${filterMap[assetType] || ''}`;
+  const pageParam = pageNum > 1 ? `&search_page=${pageNum}` : '';
+  return `${base}?order=${order}${filterMap[assetType] || ''}${pageParam}`;
 }
 
 function buildTrendsGroupTitle(platform, region) {
@@ -212,110 +215,147 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const sortBy = ['downloads', 'relevance', 'featured', 'newest', 'undiscovered'].includes(message.sortBy) ? message.sortBy : 'downloads';
     const limit = Math.min(100, Math.max(1, Number(message.limit) || 25));
     const keepOpen = Boolean(message.keepOpen);
-    const targetUrl = buildTrendUrl(platform, region, assetType, sortBy);
     const groupTitle = buildTrendsGroupTitle(platform, region);
+    const pageTimeoutMs = limit > 25 ? 45000 : 25000;
+    const maxPages = limit > 25 ? 5 : 2;
 
-    let targetTabId = null;
-    let finished = false;
-    let responded = false;
-    let safetyTimer = null;
-
-    const replyOnce = (payload) => {
-      if (responded) return;
-      responded = true;
-      cleanup();
-      sendResponse(payload);
-    };
-
-    const cleanup = () => {
-      if (safetyTimer) {
-        clearTimeout(safetyTimer);
-        safetyTimer = null;
-      }
-      chrome.tabs.onUpdated.removeListener(onUpdated);
-      chrome.tabs.onRemoved.removeListener(onRemoved);
-    };
-
-    const runExtraction = (tabId) => {
-      chrome.scripting.executeScript({
-        target: { tabId },
-        function: extractTrendsData,
-        args: [platform, assetType, sortBy, limit]
-      }, (results) => {
-        if (chrome.runtime.lastError) {
-          if (!keepOpen) chrome.tabs.remove(tabId).catch(() => {});
-          replyOnce({ success: false, error: chrome.runtime.lastError.message });
-          return;
-        }
-        const payload = results && results[0] && results[0].result;
-        if (payload && payload.blocked) {
-          replyOnce({ success: false, error: payload.blocked });
-          return;
-        }
-        if (!keepOpen) {
-          chrome.tabs.remove(tabId).catch(() => {});
-        }
-        if (payload && Array.isArray(payload.items) && payload.items.length > 0) {
-          replyOnce({ success: true, data: payload.items });
-        } else {
-          replyOnce({ success: false, error: 'No trends found on page (enable Keep Tab Open to inspect)' });
-        }
-      });
-    };
-
-    const onRemoved = (tid) => {
-      if (targetTabId !== null && tid === targetTabId && !finished) {
-        finished = true;
-        cleanup();
-        replyOnce({ success: false, error: 'Trends tab was closed before extraction' });
-      }
-    };
-
-    const onUpdated = (tid, changeInfo) => {
-      if (targetTabId !== null && tid === targetTabId && changeInfo.status === 'complete' && !finished) {
-        finished = true;
-        cleanup();
-        runExtraction(targetTabId);
-      }
-    };
-
-    chrome.tabs.onUpdated.addListener(onUpdated);
-    chrome.tabs.onRemoved.addListener(onRemoved);
-
-    safetyTimer = setTimeout(() => {
-      if (!finished) {
-        finished = true;
-        cleanup();
-        if (targetTabId !== null) {
-          chrome.tabs.get(targetTabId, (t) => {
-            if (chrome.runtime.lastError || !t) {
-              replyOnce({ success: false, error: 'Trends tab closed before completion' });
-              return;
-            }
-            runExtraction(targetTabId);
-          });
-        } else {
-          replyOnce({ success: false, error: 'Trends tab creation timed out' });
-        }
-      }
-    }, 15000);
-
-    const openInWindow = (winId) => {
-      const createOpts = { url: targetUrl, active: true };
+    const createTab = (winId, url) => new Promise((resolve, reject) => {
+      const createOpts = { url, active: true };
       if (typeof winId === 'number') createOpts.windowId = winId;
       chrome.tabs.create(createOpts, (tab) => {
         if (chrome.runtime.lastError || !tab || !tab.id) {
-          if (!finished) {
-            finished = true;
-            cleanup();
-            replyOnce({
-              success: false,
-              error: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'Failed to open trends tab'
-            });
-          }
+          reject(new Error((chrome.runtime.lastError && chrome.runtime.lastError.message) || 'Failed to open trends tab'));
           return;
         }
+        resolve(tab);
+      });
+    });
+
+    const waitForTabComplete = (tabId, timeoutMs) => new Promise((resolve, reject) => {
+      let done = false;
+      let timer = null;
+
+      const finish = (fn, val) => {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        chrome.tabs.onRemoved.removeListener(onRemoved);
+        fn(val);
+      };
+
+      const onRemoved = (tid) => {
+        if (tid === tabId) finish(reject, new Error('Trends tab was closed before extraction'));
+      };
+
+      const onUpdated = (tid, changeInfo) => {
+        if (tid === tabId && changeInfo.status === 'complete') {
+          finish(resolve, true);
+        }
+      };
+
+      chrome.tabs.onUpdated.addListener(onUpdated);
+      chrome.tabs.onRemoved.addListener(onRemoved);
+
+      timer = setTimeout(() => {
+        chrome.tabs.get(tabId, (t) => {
+          if (chrome.runtime.lastError || !t) {
+            finish(reject, new Error('Trends tab closed before completion'));
+          } else {
+            finish(resolve, true);
+          }
+        });
+      }, timeoutMs);
+
+      chrome.tabs.get(tabId, (t) => {
+        if (!chrome.runtime.lastError && t && t.status === 'complete') {
+          finish(resolve, true);
+        }
+      });
+    });
+
+    const navigateTab = (tabId, url, timeoutMs) => new Promise((resolve, reject) => {
+      let done = false;
+      let timer = null;
+
+      const finish = (fn, val) => {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        chrome.tabs.onRemoved.removeListener(onRemoved);
+        fn(val);
+      };
+
+      const onRemoved = (tid) => {
+        if (tid === tabId) finish(reject, new Error('Trends tab was closed before extraction'));
+      };
+
+      const onUpdated = (tid, changeInfo) => {
+        if (tid === tabId && changeInfo.status === 'complete') {
+          finish(resolve, true);
+        }
+      };
+
+      chrome.tabs.onUpdated.addListener(onUpdated);
+      chrome.tabs.onRemoved.addListener(onRemoved);
+
+      timer = setTimeout(() => {
+        chrome.tabs.get(tabId, (t) => {
+          if (chrome.runtime.lastError || !t) {
+            finish(reject, new Error('Trends tab closed before completion'));
+          } else {
+            finish(resolve, true);
+          }
+        });
+      }, timeoutMs);
+
+      chrome.tabs.update(tabId, { url }, () => {
+        if (chrome.runtime.lastError) {
+          finish(reject, new Error(chrome.runtime.lastError.message));
+        }
+      });
+    });
+
+    const runExtraction = (tabId, pageLimit) => new Promise((resolve, reject) => {
+      chrome.scripting.executeScript({
+        target: { tabId },
+        function: extractTrendsData,
+        args: [platform, assetType, sortBy, pageLimit]
+      }, (results) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
+        }
+        resolve(results && results[0] && results[0].result);
+      });
+    });
+
+    const resolveWindowId = () => new Promise((resolve) => {
+      if (typeof message.windowId === 'number') {
+        resolve(message.windowId);
+      } else if (chrome.windows && chrome.windows.getLastFocused) {
+        chrome.windows.getLastFocused({ windowTypes: ['normal'] }, (win) => {
+          if (chrome.runtime.lastError) {
+            resolve(null);
+            return;
+          }
+          resolve(win && typeof win.id === 'number' ? win.id : null);
+        });
+      } else {
+        resolve(null);
+      }
+    });
+
+    (async () => {
+      let targetTabId = null;
+      let shouldCloseTab = !keepOpen;
+      try {
+        const winId = await resolveWindowId();
+        const firstUrl = buildTrendUrl(platform, region, assetType, sortBy, 1);
+        const tab = await createTab(winId, firstUrl);
         targetTabId = tab.id;
+
         if (typeof tab.windowId === 'number') {
           chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
           if (keepOpen) {
@@ -323,27 +363,62 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           }
         }
 
-        if (tab.status === 'complete' && !finished) {
-          finished = true;
-          cleanup();
-          runExtraction(targetTabId);
-        }
-      });
-    };
+        const merged = new Map();
+        for (let page = 1; page <= maxPages; page++) {
+          if (page === 1) {
+            await waitForTabComplete(targetTabId, pageTimeoutMs);
+          } else {
+            const nextUrl = buildTrendUrl(platform, region, assetType, sortBy, page);
+            await navigateTab(targetTabId, nextUrl, pageTimeoutMs);
+          }
 
-    if (typeof message.windowId === 'number') {
-      openInWindow(message.windowId);
-    } else if (chrome.windows && chrome.windows.getLastFocused) {
-      chrome.windows.getLastFocused({ windowTypes: ['normal'] }, (win) => {
-        if (chrome.runtime.lastError) {
-          openInWindow(null);
-          return;
+          const remaining = limit - merged.size;
+          const payload = await runExtraction(targetTabId, Math.min(100, remaining + 10));
+          if (payload && payload.blocked) {
+            shouldCloseTab = false;
+            sendResponse({ success: false, error: payload.blocked });
+            return;
+          }
+
+          const pageItems = (payload && Array.isArray(payload.items)) ? payload.items : [];
+          let addedThisPage = 0;
+          for (const item of pageItems) {
+            const key = item.url || (item.term || '').toLowerCase();
+            if (!key) continue;
+            if (!merged.has(key)) {
+              merged.set(key, item);
+              addedThisPage++;
+            } else {
+              const existing = merged.get(key);
+              if (!existing.thumb_url && item.thumb_url) {
+                merged.set(key, item);
+              }
+            }
+          }
+
+          if (merged.size >= limit || addedThisPage === 0) {
+            break;
+          }
         }
-        openInWindow(win && typeof win.id === 'number' ? win.id : null);
-      });
-    } else {
-      openInWindow(null);
-    }
+
+        if (shouldCloseTab && targetTabId !== null) {
+          chrome.tabs.remove(targetTabId).catch(() => {});
+        }
+
+        const items = Array.from(merged.values()).slice(0, limit);
+        if (items.length > 0) {
+          sendResponse({ success: true, data: items });
+        } else {
+          sendResponse({ success: false, error: 'No trends found on page (enable Keep Tab Open to inspect)' });
+        }
+      } catch (err) {
+        if (shouldCloseTab && targetTabId !== null) {
+          chrome.tabs.remove(targetTabId).catch(() => {});
+        }
+        sendResponse({ success: false, error: (err && err.message) || 'Failed to scrape trends' });
+      }
+    })();
+
     return true;
   }
 
@@ -411,7 +486,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function extractTrendsData(platform, assetType = 'all', sortBy = 'downloads', limit = 25) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const maxItems = Math.min(100, Math.max(1, Number(limit) || 25));
-  const jitter = () => 900 + Math.floor(Math.random() * 500);
   const sortLabelMap = {
     downloads: 'Top Downloads',
     relevance: 'Relevance',
@@ -525,20 +599,24 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
     return { items: [], blocked: isBlocked() };
   }
 
-  for (let i = 0; i < 3; i++) {
-    window.scrollBy({ top: 380 + Math.floor(Math.random() * 240), behavior: 'smooth' });
-    await sleep(jitter());
-  }
+  const accumulated = new Map();
 
-  if (isBlocked()) {
-    return { items: [], blocked: isBlocked() };
-  }
+  const upsertTrend = (item) => {
+    const key = (item.url && item.url !== window.location.href ? item.url : '') || item.term.toLowerCase();
+    if (!key) return;
+    if (!accumulated.has(key)) {
+      accumulated.set(key, item);
+    } else {
+      const existing = accumulated.get(key);
+      if (!existing.thumb_url && item.thumb_url) {
+        accumulated.set(key, item);
+      }
+    }
+  };
 
-  const collect = () => {
-    const trends = [];
-    const seenTerms = new Set();
-
+  const collectIntoAccumulator = () => {
     if (platform === 'shutterstock') {
+      let matchedTable = false;
       const rows = document.querySelectorAll('table tbody tr, [data-automation="results-cell"]');
       rows.forEach((node) => {
         if (isChromeUiNode(node)) return;
@@ -547,16 +625,17 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         const cells = row.querySelectorAll('td');
         const termEl = row.querySelector('h2, h3, [data-automation="trend-term"], [data-automation="results-cell"]') || cells[1] || cells[0] || row;
         const imgEl = row.querySelector('img[alt]');
-        const term = ((termEl && termEl.innerText) || (imgEl && imgEl.getAttribute('alt')) || '').split('\n')[0].trim();
-        if (!term || term.length < 2 || isNavNoise(term) || seenTerms.has(term.toLowerCase())) return;
-        seenTerms.add(term.toLowerCase());
+        const rawTerm = ((termEl && termEl.innerText) || (imgEl && imgEl.getAttribute('alt')) || '').split('\n')[0].replace(/\s+/g, ' ').trim();
+        const term = rawTerm.length > 90 ? rawTerm.slice(0, 90).trim() : rawTerm;
+        if (!term || term.length < 2 || isNavNoise(term)) return;
+        matchedTable = true;
         const linkEl = row.tagName === 'A' ? row : (row.querySelector('a[href]') || row.closest('a'));
         const url = linkEl ? linkEl.href : window.location.href;
         const results = cells[2] ? (cells[2].innerText || '').trim() : '';
         const demand = cells[3] ? (cells[3].innerText || '').trim() : '';
         const growth = cells[4] ? (cells[4].innerText || '').trim() : '';
         const thumbUrl = pickThumb(row);
-        trends.push({
+        upsertTrend({
           term,
           results,
           demand,
@@ -568,18 +647,17 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         });
       });
 
-      if (trends.length === 0) {
+      if (accumulated.size < maxItems && !document.querySelector('table tbody tr')) {
         const ssAnchors = Array.from(document.querySelectorAll('main a[href*="/image-"], main a[href*="/video/clip-"], main a[href*="/video-"], main a[href*="/search/"], [data-automation="AssetGrids_GridItemContainer_div"] a[href]'))
           .filter((el) => !isChromeUiNode(el));
         ssAnchors.forEach((el) => {
           const card = el.closest('[data-automation="AssetGrids_GridItemContainer_div"], article, div[role="listitem"]') || el.parentElement;
           const img = (card && card.querySelector('img')) || el.querySelector('img');
           const thumbUrl = pickThumb(card || el);
-          if (!thumbUrl) return;
-          const term = ((img && img.getAttribute('alt')) || el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || '').split('\n')[0].trim();
-          if (term && term.length > 2 && term.length < 90 && !isNavNoise(term) && !seenTerms.has(term.toLowerCase())) {
-            seenTerms.add(term.toLowerCase());
-            trends.push({
+          const rawTerm = ((img && img.getAttribute('alt')) || el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || '').split('\n')[0].replace(/\s+/g, ' ').trim();
+          const term = rawTerm.length > 90 ? rawTerm.slice(0, 90).trim() : rawTerm;
+          if (term && term.length > 2 && !isNavNoise(term)) {
+            upsertTrend({
               term,
               results: '',
               demand: sortLabel,
@@ -598,25 +676,22 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
 
       if (cells.length === 0) {
         cells = Array.from(document.querySelectorAll('main a[href*="/images/"], main a[href*="/video/"]'))
-          .filter((a) => !isChromeUiNode(a) && Boolean(pickThumb(a)));
+          .filter((a) => !isChromeUiNode(a));
       }
 
       cells.forEach((cell) => {
         const anchor = cell.tagName === 'A' ? cell : cell.querySelector('a[href*="/images/"], a[href*="/video/"], a[href]');
         const img = cell.querySelector('img');
         const thumbUrl = pickThumb(cell);
-        if (!thumbUrl) return;
 
         const rawTitle = (img && img.getAttribute('alt')) ||
           (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
           (cell.innerText || '');
-        const cleanTerm = rawTitle.replace(/\s+/g, ' ').trim();
-        if (!cleanTerm || cleanTerm.length < 3 || cleanTerm.length > 90 || isNavNoise(cleanTerm)) return;
-        const key = cleanTerm.toLowerCase();
-        if (seenTerms.has(key)) return;
-        seenTerms.add(key);
+        const collapsed = rawTitle.replace(/\s+/g, ' ').trim();
+        const cleanTerm = collapsed.length > 90 ? collapsed.slice(0, 90).trim() : collapsed;
+        if (!cleanTerm || cleanTerm.length < 3 || isNavNoise(cleanTerm)) return;
         const url = anchor && anchor.href ? anchor.href : window.location.href;
-        trends.push({
+        upsertTrend({
           term: cleanTerm,
           results: '',
           demand: sortLabel,
@@ -628,20 +703,39 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         });
       });
     }
-
-    return trends.slice(0, maxItems);
   };
 
-  let extracted = collect();
-  const deadline = Date.now() + (maxItems > 30 ? 6500 : 4500);
-  while ((extracted.length < maxItems || !extracted.some((it) => it.thumb_url)) && Date.now() < deadline) {
-    if (extracted.length < maxItems) {
-      window.scrollBy(0, 1400);
-    }
-    await sleep(500);
-    extracted = collect();
+  await sleep(500);
+  if (isBlocked()) {
+    return { items: [], blocked: isBlocked() };
   }
-  return { items: extracted, blocked: null };
+
+  collectIntoAccumulator();
+  const deadline = Date.now() + (maxItems > 25 ? 18000 : 7000);
+  let noNewAtBottom = 0;
+
+  while (accumulated.size < maxItems && Date.now() < deadline) {
+    const prevSize = accumulated.size;
+    const step = 600 + Math.floor(Math.random() * 300);
+    window.scrollBy({ top: step, behavior: 'smooth' });
+    await sleep(550 + Math.floor(Math.random() * 250));
+
+    if (isBlocked()) {
+      return { items: [], blocked: isBlocked() };
+    }
+
+    collectIntoAccumulator();
+
+    const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 40);
+    if (accumulated.size === prevSize && atBottom) {
+      noNewAtBottom++;
+      if (noNewAtBottom >= 2) break;
+    } else {
+      noNewAtBottom = 0;
+    }
+  }
+
+  return { items: Array.from(accumulated.values()).slice(0, maxItems), blocked: null };
 }
 
 function scrapeImagesFromPage() {

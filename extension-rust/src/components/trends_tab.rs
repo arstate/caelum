@@ -181,7 +181,8 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                 vec![plat_val.as_str()]
             };
 
-            let mut collected: Vec<TrendItem> = Vec::new();
+            let per_plat = (limit_val + platforms.len() - 1) / platforms.len();
+            let mut per_platform_items: Vec<Vec<TrendItem>> = Vec::new();
             let mut last_err: Option<String> = None;
 
             for plat in platforms {
@@ -190,20 +191,36 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     region: reg_val.clone(),
                     asset_type: asset_val.clone(),
                     sort_by: sort_val.clone(),
-                    limit: limit_val,
+                    limit: per_plat,
                     keep_open,
                 };
                 let opts_json =
                     serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
                 match scrape_trends(&opts_json).await {
                     Ok(json_str) => {
-                        if let Ok(mut parsed) = serde_json::from_str::<Vec<TrendItem>>(&json_str) {
-                            collected.append(&mut parsed);
+                        if let Ok(parsed) = serde_json::from_str::<Vec<TrendItem>>(&json_str) {
+                            per_platform_items.push(parsed);
                         }
                     }
                     Err(e) => {
                         last_err = Some(e);
                     }
+                }
+            }
+
+            let mut collected: Vec<TrendItem> = Vec::with_capacity(limit_val);
+            let max_len = per_platform_items.iter().map(|v| v.len()).max().unwrap_or(0);
+            for i in 0..max_len {
+                for bucket in &per_platform_items {
+                    if let Some(item) = bucket.get(i) {
+                        collected.push(item.clone());
+                        if collected.len() >= limit_val {
+                            break;
+                        }
+                    }
+                }
+                if collected.len() >= limit_val {
+                    break;
                 }
             }
 
