@@ -58,11 +58,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 12px;
+  min-height: 36px;
+  padding: 0 12px;
   border-radius: 9999px;
-  border: 1px solid var(--border-hairline);
-  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(239, 248, 255, 0.16);
+  background: rgba(16, 7, 10, 0.55);
   cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.meta-toggle-pill:hover {
+  border-color: rgba(239, 248, 255, 0.26);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .meta-toggle-left {
@@ -74,7 +81,9 @@
 
 .meta-toggle-title {
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .meta-toggle-right {
@@ -88,30 +97,53 @@
 .pill-check {
   appearance: none;
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 34px;
+  height: 20px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(239, 248, 255, 0.22);
+  background: rgba(0, 0, 0, 0.48);
   cursor: pointer;
   position: relative;
+  flex-shrink: 0;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.pill-check::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: rgba(239, 248, 255, 0.82);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 200ms ease,
+    width 140ms ease;
+}
+
+.pill-check:active::after {
+  width: 17px;
 }
 
 .pill-check:checked {
-  background: var(--accent-orange);
-  border-color: var(--accent-orange);
+  background: linear-gradient(135deg, #FF9E4D 0%, #FF7A1A 100%);
+  border-color: rgba(255, 158, 77, 0.85);
+  box-shadow: 0 0 12px rgba(255, 122, 26, 0.42);
 }
 
 .pill-check:checked::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 2px;
-  width: 4px;
-  height: 8px;
-  border: solid #0D0303;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  transform: translateX(14px);
+  background: #0D0303;
+}
+
+.pill-check:checked:active::after {
+  transform: translateX(11px);
 }
 
 .dropzone {
