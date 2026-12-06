@@ -154,9 +154,14 @@ fn metric_summary(item: &TrendItem) -> (String, bool) {
 
 #[component]
 pub fn TrendsTab(state: AppState) -> impl IntoView {
-    let on_harvest = move |_| {
+    let kw_input_ref: NodeRef<leptos::html::Input> = NodeRef::new();
+
+    let run_harvest = move || {
         if state.is_busy.get_untracked() {
             return;
+        }
+        if let Some(el) = kw_input_ref.get_untracked() {
+            state.trend_keyword.set(el.value());
         }
         state.is_busy.set(true);
         state.busy_source.set(Some("trends"));
@@ -296,7 +301,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                         type="button"
                         class=move || if state.busy_source.get() == Some("trends") { "tactile shiny-btn btn-glow-glass btn-sm-pill is-loading" } else { "tactile shiny-btn btn-glow-glass btn-sm-pill" }
                         disabled=move || state.is_busy.get()
-                        on:click=on_harvest
+                        on:click=move |_| run_harvest()
                     >
                         <svg
                             class="accent-icon"
@@ -324,9 +329,16 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     <input
                         type="text"
                         class="input"
+                        node_ref=kw_input_ref
                         placeholder="Leave blank for trending, or e.g. neon cyberpunk..."
                         prop:value=move || state.trend_keyword.get()
                         on:input=move |ev| state.trend_keyword.set(event_target_value(&ev))
+                        on:keydown=move |ev| {
+                            if ev.key() == "Enter" {
+                                ev.prevent_default();
+                                run_harvest();
+                            }
+                        }
                     />
                 </div>
 

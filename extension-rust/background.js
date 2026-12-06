@@ -68,9 +68,11 @@ function buildTrendUrl(platform, region, assetType, sortBy, page = 1, keyword = 
     const ssSort = ssSortMap[sortBy] || 'popular';
     const root = base.replace(/\/search$/, '');
     const pageParam = pageNum > 1 ? `&page=${pageNum}` : '';
-    const slug = cleanKw
-      ? `/${encodeURIComponent(cleanKw.toLowerCase().replace(/\s+/g, '-'))}`
-      : '';
+    const cleanSlug = cleanKw
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, '-')
+      .replace(/^-+|-+$/g, '');
+    const slug = cleanSlug ? `/${encodeURIComponent(cleanSlug)}` : '';
     if (assetType === 'video') {
       return `${root}/video/search${slug}?sort=${ssSort}${pageParam}`;
     }
@@ -297,8 +299,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (tid === tabId) finish(reject, new Error('Trends tab was closed before extraction'));
       };
 
+      let sawLoading = false;
       const onUpdated = (tid, changeInfo) => {
-        if (tid === tabId && changeInfo.status === 'complete') {
+        if (tid !== tabId) return;
+        if (changeInfo.status === 'loading' || changeInfo.url) {
+          sawLoading = true;
+        }
+        if (sawLoading && changeInfo.status === 'complete') {
           finish(resolve, true);
         }
       };
@@ -513,7 +520,7 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
 
   const firstSrcFromSet = (srcset) => {
     if (!srcset) return '';
-    const first = srcset.split(',')[0] || '';
+    const first = srcset.trim().split(/,\s+(?=https?:\/\/|\/\/|\/)/)[0] || '';
     return first.trim().split(/\s+/)[0] || '';
   };
 
@@ -521,7 +528,9 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
     if (!raw) return '';
     const trimmed = raw.trim();
     if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return '';
-    if (trimmed.includes('spacer') || trimmed.includes('blank.')) return '';
+    const lower = trimmed.toLowerCase();
+    if (lower.includes('spacer') || lower.includes('blank.') || lower.includes('/placeholders/') || lower.includes('placeholder.')) return '';
+    if (/\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i.test(lower)) return '';
     try {
       return new URL(trimmed, window.location.href).href;
     } catch (_e) {
@@ -557,6 +566,16 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
     const video = container.querySelector('video[poster]');
     if (video) {
       const abs = normalizeUrl(video.getAttribute('poster'));
+      if (abs) return abs;
+    }
+    const metaThumb = container.querySelector('meta[itemprop="thumbnailUrl"][content]');
+    if (metaThumb) {
+      const abs = normalizeUrl(metaThumb.getAttribute('content'));
+      if (abs) return abs;
+    }
+    const metaContent = container.querySelector('meta[itemprop="contentUrl"][content]');
+    if (metaContent) {
+      const abs = normalizeUrl(metaContent.getAttribute('content'));
       if (abs) return abs;
     }
     const bgTarget = container.querySelector('[style*="background-image"]') || container;
@@ -697,7 +716,8 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         const thumbUrl = pickThumb(cell);
         if (!thumbUrl) return;
 
-        const rawTitle = (img && img.getAttribute('alt')) ||
+        const rawTitle = (cell.querySelector('meta[itemprop="name"]') && cell.querySelector('meta[itemprop="name"]').getAttribute('content')) ||
+          (img && img.getAttribute('alt')) ||
           (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
           (cell.innerText || '');
         const collapsed = rawTitle.replace(/\s+/g, ' ').trim();
