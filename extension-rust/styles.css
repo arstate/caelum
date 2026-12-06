@@ -569,6 +569,7 @@ body.velaris-off .ambient-orbs {
   --shiny-secondary: #FF7A1A;
   --shiny-shine: #EFF8FF;
   background: var(--shiny-bg);
+  background-clip: padding-box;
   cursor: progress;
   opacity: 1 !important;
   color: var(--text-primary);
@@ -605,6 +606,7 @@ body.velaris-off .ambient-orbs {
 .btn-glow-primary.is-loading,
 .btn-glow-glass.is-loading {
   background: var(--shiny-bg);
+  background-clip: padding-box;
   border-color: transparent;
 }
 
