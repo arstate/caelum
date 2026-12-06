@@ -453,9 +453,28 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  if (message.action === 'pingNativeUpdater') {
+    if (!chrome.runtime.sendNativeMessage) {
+      sendResponse({ available: false });
+      return false;
+    }
+    chrome.runtime.sendNativeMessage(
+      'com.caelum.updater',
+      { action: 'ping' },
+      (resp) => {
+        if (chrome.runtime.lastError || !resp || !resp.ok) {
+          sendResponse({ available: false });
+        } else {
+          sendResponse({ available: true });
+        }
+      }
+    );
+    return true;
+  }
+
   if (message.action === 'applyNativeUpdate') {
     if (!chrome.runtime.sendNativeMessage) {
-      sendResponse({ success: false, nativeMissing: true, error: 'Native messaging API unavailable' });
+      sendResponse({ success: false, nativeMissing: true, error: '' });
       return false;
     }
     chrome.runtime.sendNativeMessage(
@@ -466,7 +485,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse({
             success: false,
             nativeMissing: true,
-            error: chrome.runtime.lastError.message || 'Native updater host not installed'
+            error: ''
           });
           return;
         }

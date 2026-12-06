@@ -3,8 +3,8 @@ use serde::Deserialize;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::bridge::{
-    apply_native_update, check_updates, get_app_version, get_platform_os, open_extensions_page,
-    storage_set,
+    apply_native_update, check_native_updater, check_updates, copy_text, get_app_version,
+    get_extension_id, get_platform_os, open_extensions_page, storage_set,
 };
 use crate::components::morph_dropdown::{DropdownOption, MorphDropdown};
 use crate::state::{AppState, Provider};
@@ -126,6 +126,14 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
     let update_info = RwSignal::new(Option::<UpdateInfo>::None);
     let update_error = state.update_error;
     let native_missing = state.native_missing;
+    let ext_id = RwSignal::new(get_extension_id());
+
+    spawn_local(async move {
+        let os = get_platform_os().await;
+        let _ = detected_os.try_set(os);
+        let available = check_native_updater().await;
+        let _ = native_missing.try_set(!available);
+    });
 
     spawn_local(async move {
         let os = get_platform_os().await;
@@ -392,6 +400,8 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                             update_error.set(None);
                             native_missing.set(false);
                             spawn_local(async move {
+                                let available = check_native_updater().await;
+                                let _ = native_missing.try_set(!available);
                                 match check_updates().await {
                                     Ok(raw) => {
                                         match serde_json::from_str::<UpdateCheckResponse>(&raw) {
@@ -485,13 +495,19 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                                                             Ok(res) => {
                                                                 if res.native_missing {
                                                                     native_missing.set(true);
-                                                                }
-                                                                let msg = if res.error.is_empty() {
-                                                                    "Native update failed".to_string()
+                                                                    if let Some(win) = web_sys::window() {
+                                                                        let _ = win.open_with_url_and_target(&url, "_blank");
+                                                                    }
+                                                                    let _ = open_extensions_page().await;
+                                                                    state.notify("Opened update .zip & Extensions — run 1x setup below for silent 1-click updates", false);
                                                                 } else {
-                                                                    res.error
-                                                                };
-                                                                update_error.set(Some(msg));
+                                                                    let msg = if res.error.is_empty() {
+                                                                        "Native update failed".to_string()
+                                                                    } else {
+                                                                        res.error
+                                                                    };
+                                                                    update_error.set(Some(msg));
+                                                                }
                                                             }
                                                             Err(e) => {
                                                                 update_error.set(Some(format!("Invalid updater response: {e}")));
@@ -532,15 +548,39 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                                 </div>
                                 {move || native_missing.get().then(|| {
                                     let os = detected_os.get();
+                                    let id = ext_id.get();
                                     let cmd = if os == "win" {
-                                        "powershell -ExecutionPolicy Bypass -File updater\\install-updater.ps1"
+                                        if id.is_empty() {
+                                            "powershell -ExecutionPolicy Bypass -File updater\\install-updater.ps1".to_string()
+                                        } else {
+                                            format!("powershell -ExecutionPolicy Bypass -File updater\\install-updater.ps1 -ExtensionId {id}")
+                                        }
+                                    } else if id.is_empty() {
+                                        "bash updater/install-updater.sh".to_string()
                                     } else {
-                                        "bash updater/install-updater.sh"
+                                        format!("bash updater/install-updater.sh {id}")
                                     };
+                                    let cmd_copy = cmd.clone();
                                     view! {
                                         <div class="update-hint">
-                                            {format!("One-click updater not installed ({}). Run: ", os_display_label(&os))}
-                                            <code>{cmd}</code>
+                                            <div>
+                                                {format!("Enable silent 1-click updates ({}) — run once in extension folder: ", os_display_label(&os))}
+                                                <code>{cmd}</code>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                class="tactile btn-mini"
+                                                on:click=move |_| {
+                                                    let c = cmd_copy.clone();
+                                                    spawn_local(async move {
+                                                        if copy_text(&c).await.is_ok() {
+                                                            state.notify("Setup command copied", false);
+                                                        }
+                                                    });
+                                                }
+                                            >
+                                                "Copy Setup Command"
+                                            </button>
                                         </div>
                                     }
                                 })}

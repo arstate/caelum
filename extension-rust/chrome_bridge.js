@@ -217,6 +217,29 @@
       return '0.0.0';
     },
 
+    getExtensionId: function () {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+        return chrome.runtime.id;
+      }
+      return '';
+    },
+
+    checkNativeUpdater: function () {
+      return new Promise((resolve) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          resolve(false);
+          return;
+        }
+        chrome.runtime.sendMessage({ action: 'pingNativeUpdater' }, (res) => {
+          if (chrome.runtime.lastError || !res) {
+            resolve(false);
+            return;
+          }
+          resolve(Boolean(res.available));
+        });
+      });
+    },
+
     getPlatformOs: function () {
       return new Promise((resolve) => {
         if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getPlatformInfo) {

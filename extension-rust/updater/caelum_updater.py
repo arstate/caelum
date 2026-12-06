@@ -7,6 +7,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -16,6 +17,8 @@ ALLOWED_HOSTS = {
     "github.com",
     "objects.githubusercontent.com",
     "release-assets.githubusercontent.com",
+    "github-releases.githubusercontent.com",
+    "codeload.github.com",
 }
 MAX_ZIP_BYTES = 100 * 1024 * 1024  # 100 MB
 
@@ -108,6 +111,42 @@ def copy_tree_overwrite(src_dir: Path, dst_dir: Path) -> None:
             shutil.copy2(item, target)
 
 
+def download_file(download_url: str, zip_path: Path) -> None:
+    req = urllib.request.Request(
+        download_url,
+        headers={"User-Agent": "Caelum-Updater/1.0"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            total = 0
+            with open(zip_path, "wb") as out:
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_ZIP_BYTES:
+                        raise ValueError("Release archive exceeds 100 MB limit")
+                    out.write(chunk)
+        return
+    except urllib.error.URLError as exc:
+        reason = str(getattr(exc, "reason", exc))
+        if "CERTIFICATE_VERIFY_FAILED" not in reason or os.name == "nt":
+            raise
+
+    import subprocess
+
+    curl_bin = shutil.which("curl")
+    if not curl_bin:
+        raise RuntimeError("SSL certificate verify failed and curl fallback is unavailable")
+    subprocess.run(
+        [curl_bin, "-fsSL", "--max-time", "60", "-o", str(zip_path), download_url],
+        check=True,
+    )
+    if zip_path.stat().st_size > MAX_ZIP_BYTES:
+        raise ValueError("Release archive exceeds 100 MB limit")
+
+
 def apply_update(download_url: str) -> None:
     validate_url(download_url)
 
@@ -121,21 +160,7 @@ def apply_update(download_url: str) -> None:
         extract_dir = tmp_path / "extracted"
         extract_dir.mkdir(parents=True, exist_ok=True)
 
-        req = urllib.request.Request(
-            download_url,
-            headers={"User-Agent": "Caelum-Updater/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            total = 0
-            with open(zip_path, "wb") as out:
-                while True:
-                    chunk = resp.read(65536)
-                    if not chunk:
-                        break
-                    total += len(chunk)
-                    if total > MAX_ZIP_BYTES:
-                        raise ValueError("Release archive exceeds 100 MB limit")
-                    out.write(chunk)
+        download_file(download_url, zip_path)
 
         if not zipfile.is_zipfile(zip_path):
             raise ValueError("Downloaded file is not a valid zip archive")
@@ -149,32 +174,16 @@ def apply_update(download_url: str) -> None:
         if backup_dir.exists():
             shutil.rmtree(backup_dir, ignore_errors=True)
 
-        if os.name == "nt":
-            if target_dir.exists():
-                copy_tree_overwrite(target_dir, backup_dir)
-            try:
-                copy_tree_overwrite(staged_dir, target_dir)
-                if backup_dir.exists():
-                    shutil.rmtree(backup_dir, ignore_errors=True)
-            except Exception:
-                if backup_dir.exists():
-                    copy_tree_overwrite(backup_dir, target_dir)
-                raise
-        else:
-            moved_old = False
-            try:
-                if target_dir.exists():
-                    shutil.move(str(target_dir), str(backup_dir))
-                    moved_old = True
-                shutil.move(str(staged_dir), str(target_dir))
-                if backup_dir.exists():
-                    shutil.rmtree(backup_dir, ignore_errors=True)
-            except Exception:
-                if target_dir.exists():
-                    shutil.rmtree(target_dir, ignore_errors=True)
-                if moved_old and backup_dir.exists():
-                    shutil.move(str(backup_dir), str(target_dir))
-                raise
+        if target_dir.exists():
+            copy_tree_overwrite(target_dir, backup_dir)
+        try:
+            copy_tree_overwrite(staged_dir, target_dir)
+            if backup_dir.exists():
+                shutil.rmtree(backup_dir, ignore_errors=True)
+        except Exception:
+            if backup_dir.exists():
+                copy_tree_overwrite(backup_dir, target_dir)
+            raise
 
 
 def main():
@@ -183,7 +192,11 @@ def main():
         if not msg:
             send_message({"ok": False, "error": "Empty native message"})
             return
-        if msg.get("action") != "update":
+        action = msg.get("action")
+        if action == "ping":
+            send_message({"ok": True, "version": "1.0.0"})
+            return
+        if action != "update":
             send_message({"ok": False, "error": "Unsupported action"})
             return
         url = msg.get("download_url", "")
