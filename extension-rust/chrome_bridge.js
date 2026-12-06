@@ -86,6 +86,7 @@
             assetType: opts.assetType || 'all',
             sortBy: opts.sortBy || 'downloads',
             limit: Number(opts.limit) || 25,
+            keyword: typeof opts.keyword === 'string' ? opts.keyword.trim() : '',
             keepOpen: Boolean(opts.keepOpen),
             windowId: typeof windowId === 'number' ? windowId : null
           }, (res) => {

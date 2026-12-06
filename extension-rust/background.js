@@ -53,9 +53,10 @@ const TREND_URLS = {
   }
 };
 
-function buildTrendUrl(platform, region, assetType, sortBy, page = 1) {
+function buildTrendUrl(platform, region, assetType, sortBy, page = 1, keyword = '') {
   const base = (TREND_URLS[platform] && TREND_URLS[platform][region]) || TREND_URLS.adobe_stock.global;
   const pageNum = Math.max(1, Number(page) || 1);
+  const cleanKw = (keyword || '').trim();
   if (platform === 'shutterstock') {
     const ssSortMap = {
       downloads: 'popular',
@@ -67,15 +68,18 @@ function buildTrendUrl(platform, region, assetType, sortBy, page = 1) {
     const ssSort = ssSortMap[sortBy] || 'popular';
     const root = base.replace(/\/search$/, '');
     const pageParam = pageNum > 1 ? `&page=${pageNum}` : '';
+    const slug = cleanKw
+      ? `/${encodeURIComponent(cleanKw.toLowerCase().replace(/\s+/g, '-'))}`
+      : '';
     if (assetType === 'video') {
-      return `${root}/video/search?sort=${ssSort}${pageParam}`;
+      return `${root}/video/search${slug}?sort=${ssSort}${pageParam}`;
     }
     const typeQueryMap = {
       photo: '&image_type=photo',
       vector: '&image_type=vector',
       illust: '&image_type=illustration'
     };
-    return `${base}?sort=${ssSort}${typeQueryMap[assetType] || ''}${pageParam}`;
+    return `${base}${slug}?sort=${ssSort}${typeQueryMap[assetType] || ''}${pageParam}`;
   }
   const adobeOrderMap = {
     downloads: 'nb_downloads',
@@ -91,8 +95,9 @@ function buildTrendUrl(platform, region, assetType, sortBy, page = 1) {
     illust: '&filters%5Bcontent_type%3Aillustration%5D=1',
     video: '&filters%5Bcontent_type%3Avideo%5D=1'
   };
+  const kwParam = cleanKw ? `&k=${encodeURIComponent(cleanKw)}` : '';
   const pageParam = pageNum > 1 ? `&search_page=${pageNum}` : '';
-  return `${base}?order=${order}${filterMap[assetType] || ''}${pageParam}`;
+  return `${base}?order=${order}${kwParam}${filterMap[assetType] || ''}${pageParam}`;
 }
 
 function buildTrendsGroupTitle(platform, region) {
@@ -214,6 +219,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const assetType = ['all', 'photo', 'vector', 'illust', 'video'].includes(message.assetType) ? message.assetType : 'all';
     const sortBy = ['downloads', 'relevance', 'featured', 'newest', 'undiscovered'].includes(message.sortBy) ? message.sortBy : 'downloads';
     const limit = Math.min(100, Math.max(1, Number(message.limit) || 25));
+    const keyword = typeof message.keyword === 'string' ? message.keyword.trim() : '';
     const keepOpen = Boolean(message.keepOpen);
     const groupTitle = buildTrendsGroupTitle(platform, region);
     const pageTimeoutMs = limit > 25 ? 45000 : 25000;
@@ -352,7 +358,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       let shouldCloseTab = !keepOpen;
       try {
         const winId = await resolveWindowId();
-        const firstUrl = buildTrendUrl(platform, region, assetType, sortBy, 1);
+        const firstUrl = buildTrendUrl(platform, region, assetType, sortBy, 1, keyword);
         const tab = await createTab(winId, firstUrl);
         targetTabId = tab.id;
 
@@ -368,7 +374,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           if (page === 1) {
             await waitForTabComplete(targetTabId, pageTimeoutMs);
           } else {
-            const nextUrl = buildTrendUrl(platform, region, assetType, sortBy, page);
+            const nextUrl = buildTrendUrl(platform, region, assetType, sortBy, page, keyword);
             await navigateTab(targetTabId, nextUrl, pageTimeoutMs);
           }
 
@@ -567,7 +573,11 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
 
   const isChromeUiNode = (el) => {
     if (!el || !el.closest) return false;
-    return Boolean(el.closest('header, nav, footer, [role="navigation"], [role="banner"], [role="menu"]'));
+    return Boolean(
+      el.closest(
+        'header, nav, footer, aside, [role="navigation"], [role="banner"], [role="menu"], [role="complementary"], [data-t*="filter"], [data-t*="facet"], [data-t*="sidebar"], [data-t*="search-filters"], [data-automation*="filter"]'
+      )
+    );
   };
 
   const isNavNoise = (term) => {
@@ -654,6 +664,7 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
           const card = el.closest('[data-automation="AssetGrids_GridItemContainer_div"], article, div[role="listitem"]') || el.parentElement;
           const img = (card && card.querySelector('img')) || el.querySelector('img');
           const thumbUrl = pickThumb(card || el);
+          if (!thumbUrl) return;
           const rawTerm = ((img && img.getAttribute('alt')) || el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || '').split('\n')[0].replace(/\s+/g, ' ').trim();
           const term = rawTerm.length > 90 ? rawTerm.slice(0, 90).trim() : rawTerm;
           if (term && term.length > 2 && !isNavNoise(term)) {
@@ -671,18 +682,20 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         });
       }
     } else {
-      const cellSelector = '[data-t="search-result-cell"], div[data-testid="search-result-cell"], .search-result-cell, main [data-t*="asset"], main article';
+      const cellSelector = '[data-t="search-result-cell"], div[data-testid="search-result-cell"], .search-result-cell, main [data-t="asset-card"], main article';
       let cells = Array.from(document.querySelectorAll(cellSelector)).filter((c) => !isChromeUiNode(c));
 
       if (cells.length === 0) {
-        cells = Array.from(document.querySelectorAll('main a[href*="/images/"], main a[href*="/video/"]'))
+        cells = Array.from(document.querySelectorAll('main a[href*="/images/"], main a[href*="/video/"], main a[href*="/templates/"], main a[href*="/3d-assets/"]'))
           .filter((a) => !isChromeUiNode(a));
       }
 
       cells.forEach((cell) => {
-        const anchor = cell.tagName === 'A' ? cell : cell.querySelector('a[href*="/images/"], a[href*="/video/"], a[href]');
+        const anchor = cell.tagName === 'A' ? cell : cell.querySelector('a[href*="/images/"], a[href*="/video/"], a[href*="/templates/"], a[href*="/3d-assets/"], a[href]');
+        if (!anchor || !anchor.href || anchor.href === window.location.href) return;
         const img = cell.querySelector('img');
         const thumbUrl = pickThumb(cell);
+        if (!thumbUrl) return;
 
         const rawTitle = (img && img.getAttribute('alt')) ||
           (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
@@ -690,7 +703,7 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         const collapsed = rawTitle.replace(/\s+/g, ' ').trim();
         const cleanTerm = collapsed.length > 90 ? collapsed.slice(0, 90).trim() : collapsed;
         if (!cleanTerm || cleanTerm.length < 3 || isNavNoise(cleanTerm)) return;
-        const url = anchor && anchor.href ? anchor.href : window.location.href;
+        const url = anchor.href;
         upsertTrend({
           term: cleanTerm,
           results: '',
@@ -705,20 +718,20 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
     }
   };
 
-  await sleep(500);
+  await sleep(650);
   if (isBlocked()) {
     return { items: [], blocked: isBlocked() };
   }
 
   collectIntoAccumulator();
-  const deadline = Date.now() + (maxItems > 25 ? 18000 : 7000);
+  const deadline = Date.now() + (maxItems > 25 ? 20000 : 8000);
   let noNewAtBottom = 0;
 
   while (accumulated.size < maxItems && Date.now() < deadline) {
     const prevSize = accumulated.size;
-    const step = 600 + Math.floor(Math.random() * 300);
+    const step = 480 + Math.floor(Math.random() * 180);
     window.scrollBy({ top: step, behavior: 'smooth' });
-    await sleep(550 + Math.floor(Math.random() * 250));
+    await sleep(600 + Math.floor(Math.random() * 200));
 
     if (isBlocked()) {
       return { items: [], blocked: isBlocked() };
@@ -729,6 +742,13 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
     const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 40);
     if (accumulated.size === prevSize && atBottom) {
       noNewAtBottom++;
+      if (noNewAtBottom === 1) {
+        window.scrollBy(0, -140);
+        await sleep(220);
+        window.scrollBy(0, 220);
+        await sleep(450);
+        collectIntoAccumulator();
+      }
       if (noNewAtBottom >= 2) break;
     } else {
       noNewAtBottom = 0;

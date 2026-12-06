@@ -98,6 +98,7 @@ struct ScrapeTrendsPayload {
     asset_type: String,
     sort_by: String,
     limit: usize,
+    keyword: String,
     keep_open: bool,
 }
 
@@ -172,6 +173,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
             .parse::<usize>()
             .unwrap_or(25)
             .clamp(1, 100);
+        let keyword_val = state.trend_keyword.get_untracked().trim().to_string();
         let keep_open = state.trend_keep_open.get_untracked();
 
         spawn_local(async move {
@@ -192,6 +194,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     asset_type: asset_val.clone(),
                     sort_by: sort_val.clone(),
                     limit: per_plat,
+                    keyword: keyword_val.clone(),
                     keep_open,
                 };
                 let opts_json =
@@ -314,6 +317,17 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                         </svg>
                         <span>{move || if state.busy_source.get() == Some("trends") { "Fetching..." } else { "Fetch Trends" }}</span>
                     </button>
+                </div>
+
+                <div class="field-group">
+                    <span class="field-label">"Search Keyword (Optional)"</span>
+                    <input
+                        type="text"
+                        class="field-input"
+                        placeholder="Leave blank for trending, or e.g. neon cyberpunk..."
+                        prop:value=move || state.trend_keyword.get()
+                        on:input=move |ev| state.trend_keyword.set(event_target_value(&ev))
+                    />
                 </div>
 
                 <div class="row-2">
