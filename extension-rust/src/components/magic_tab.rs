@@ -30,6 +30,7 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
         }
 
         state.is_busy.set(true);
+        state.busy_source.set(Some("magic"));
         state.status_text.set("Generating...".to_string());
         state.status_error.set(false);
 
@@ -54,6 +55,7 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                 }
             }
             state.is_busy.set(false);
+            state.busy_source.set(None);
         });
     };
 
@@ -110,7 +112,7 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
 
                 <button
                     type="button"
-                    class=move || if state.is_busy.get() { "tactile shiny-btn btn-glow-primary btn-full is-loading" } else { "tactile shiny-btn btn-glow-primary btn-full" }
+                    class=move || if state.busy_source.get() == Some("magic") { "tactile shiny-btn btn-glow-primary btn-full is-loading" } else { "tactile shiny-btn btn-glow-primary btn-full" }
                     disabled=move || state.is_busy.get()
                     on:click=on_generate_magic
                 >
@@ -119,7 +121,7 @@ pub fn MagicTab(state: AppState) -> impl IntoView {
                         <path d="M20 3v4"></path>
                         <path d="M22 5h-4"></path>
                     </svg>
-                    <span>{move || if state.is_busy.get() { "Generating..." } else { "Generate Variations" }}</span>
+                    <span>{move || if state.busy_source.get() == Some("magic") { "Generating..." } else { "Generate Variations" }}</span>
                 </button>
             </div>
 

@@ -44,4 +44,12 @@ Hanya animasikan `transform` dan `opacity` (plus `grid-template-rows` untuk acco
 2. **Tab Content Crossfade:** `opacity: 0 -> 1` + `translateY(6px -> 0)` selama `220ms cubic-bezier(0.22, 1, 0.36, 1)`.
 3. **Tactile Button Press:** `:active { transform: scale(0.97); transition: transform 100ms ease-out; }`.
 4. **Card Entry:** Stagger ringan `40ms` per kartu hasil (maks 5 kartu pertama) via `@keyframes fadeSlideUp`.
-5. **Accessibility:** Wajib bungkus aturan transisi dengan `@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }`.
+5. **Unified Async Loading Button Standard (WAJIB untuk semua tombol proses lama):**
+   - Semua tombol async (`Generate Prompts`, `Scan Active Tab Images`, `Generate Variations`, `Fetch Trends`, dll) **WAJIB** menggunakan class `.tactile.shiny-btn` dan animasi `.is-loading` yang **100% seragam** seperti `Fetch Trends`:
+     - `--shiny-bg: #17080C` (obsidian fill)
+     - `--shiny-highlight: #FF0055` (neon crimson)
+     - `--shiny-secondary: #FF7A1A` (amber orange)
+     - `--shiny-shine: #EFF8FF` (ice white highlight)
+     - Rotating `conic-gradient` border + diagonal shimmer `::after` + transisi `opacity 650ms cubic-bezier(0.25, 1, 0.5, 1)` + icon **diam** (tanpa `.spin-once`).
+   - Wajib terisolasi per tombol via `state.busy_source` (`Some("scan" | "upload" | "generate" | "magic" | "trends")`) agar klik satu tombol tidak membuat tombol lain ikut masuk `.is-loading`.
+6. **Accessibility:** Wajib bungkus aturan transisi dengan `@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }`.

@@ -138,6 +138,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
             return;
         }
         state.is_busy.set(true);
+        state.busy_source.set(Some("trends"));
         state.status_text.set("Harvesting...".to_string());
         state.status_error.set(false);
 
@@ -193,6 +194,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                 state.notify("No trends found".to_string(), false);
             }
             state.is_busy.set(false);
+            state.busy_source.set(None);
         });
     };
 
@@ -244,7 +246,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     </div>
                     <button
                         type="button"
-                        class=move || if state.is_busy.get() { "tactile shiny-btn btn-glow-glass btn-sm-pill is-loading" } else { "tactile shiny-btn btn-glow-glass btn-sm-pill" }
+                        class=move || if state.busy_source.get() == Some("trends") { "tactile shiny-btn btn-glow-glass btn-sm-pill is-loading" } else { "tactile shiny-btn btn-glow-glass btn-sm-pill" }
                         disabled=move || state.is_busy.get()
                         on:click=on_harvest
                     >
@@ -265,7 +267,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                             <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
                             <path d="M16 16h5v5"></path>
                         </svg>
-                        <span>{move || if state.is_busy.get() { "Fetching..." } else { "Fetch Trends" }}</span>
+                        <span>{move || if state.busy_source.get() == Some("trends") { "Fetching..." } else { "Fetch Trends" }}</span>
                     </button>
                 </div>
 
