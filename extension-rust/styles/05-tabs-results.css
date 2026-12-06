@@ -372,46 +372,103 @@
   position: absolute;
   top: 10px;
   right: 10px;
+  height: 28px;
   display: inline-flex;
-  align-items: center;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  align-items: stretch;
+  border-radius: 9999px;
+  background: rgba(16, 7, 10, 0.78);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(239, 248, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(239, 248, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.35);
   overflow: hidden;
   flex-shrink: 0;
 }
 
+.trend-action-divider {
+  width: 1px;
+  margin: 6px 0;
+  background: rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+  transition: opacity 150ms ease;
+}
+
+.trend-action-cluster:has(.trend-action-btn:hover, .trend-action-btn:focus-visible) .trend-action-divider {
+  opacity: 0;
+}
+
 .trend-action-btn {
-  width: 28px;
+  min-width: 28px;
   height: 28px;
+  padding: 0 7.5px;
+  gap: 0;
   border: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.10);
   background: transparent;
   color: var(--text-secondary);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   text-decoration: none;
+  flex-shrink: 0;
+  transition:
+    padding 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    gap 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
 }
 
-.trend-action-btn:last-child {
-  border-right: none;
+.trend-action-btn svg {
+  flex-shrink: 0;
 }
 
-.trend-action-btn:hover {
+.trend-action-label {
+  max-width: 0;
+  opacity: 0;
+  transform: scale(0.75);
+  filter: blur(3px);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    max-width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 150ms ease;
+}
+
+.trend-action-btn:hover,
+.trend-action-btn:focus-visible {
+  padding: 0 10px 0 8px;
+  gap: 5px;
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+
+.trend-action-btn:hover .trend-action-label,
+.trend-action-btn:focus-visible .trend-action-label {
+  max-width: 56px;
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+
+.trend-action-btn:active {
+  transform: scale(0.96);
 }
 
 .trend-action-btn.accent {
   color: var(--accent-orange);
 }
 
-.trend-action-btn.accent:hover {
+.trend-action-btn.accent:hover,
+.trend-action-btn.accent:focus-visible {
   color: var(--accent-orange-hover);
-  background: rgba(255, 122, 26, 0.15);
+  background: rgba(255, 122, 26, 0.16);
 }
 
 .trend-bento-grid {

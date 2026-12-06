@@ -429,7 +429,9 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                                         <rect width="7" height="7" x="14" y="14" rx="1"></rect>
                                                         <rect width="7" height="7" x="3" y="14" rx="1"></rect>
                                                     </svg>
+                                                    <span class="trend-action-label">"Studio"</span>
                                                 </button>
+                                                <span class="trend-action-divider" aria-hidden="true"></span>
                                                 <button
                                                     type="button"
                                                     class="tactile trend-action-btn accent"
@@ -448,8 +450,10 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                                         <line x1="8" x2="8" y1="10" y2="14"></line>
                                                         <line x1="16" x2="16" y1="18" y2="22"></line>
                                                     </svg>
+                                                    <span class="trend-action-label">"Magic"</span>
                                                 </button>
                                                 {has_url.then(|| view! {
+                                                    <span class="trend-action-divider" aria-hidden="true"></span>
                                                     <a
                                                         href=item_url
                                                         target="_blank"
@@ -463,6 +467,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                                             <polyline points="15 3 21 3 21 9"></polyline>
                                                             <line x1="10" y1="14" x2="21" y2="3"></line>
                                                         </svg>
+                                                        <span class="trend-action-label">"Open"</span>
                                                     </a>
                                                 })}
                                             </div>
