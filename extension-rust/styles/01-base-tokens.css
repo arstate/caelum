@@ -148,57 +148,58 @@ body.velaris-off .ambient-orbs {
   position: fixed;
   left: 0;
   right: 0;
-  height: 132px;
   z-index: 25;
   pointer-events: none;
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
 }
 
 .app-shell::before {
   top: 0;
+  height: 82px;
   background: linear-gradient(
     to bottom,
     rgba(6, 2, 4, 0.86) 0%,
-    rgba(6, 2, 4, 0.56) 46%,
+    rgba(6, 2, 4, 0.52) 48%,
     rgba(6, 2, 4, 0) 100%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    rgba(0, 0, 0, 0.94) 48%,
-    rgba(0, 0, 0, 0.52) 78%,
+    rgba(0, 0, 0, 0.92) 42%,
+    rgba(0, 0, 0, 0.35) 74%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    rgba(0, 0, 0, 0.94) 48%,
-    rgba(0, 0, 0, 0.52) 78%,
+    rgba(0, 0, 0, 0.92) 42%,
+    rgba(0, 0, 0, 0.35) 74%,
     transparent 100%
   );
 }
 
 .app-shell::after {
   bottom: 0;
+  height: 94px;
   background: linear-gradient(
     to top,
     rgba(6, 2, 4, 0.88) 0%,
-    rgba(6, 2, 4, 0.58) 46%,
+    rgba(6, 2, 4, 0.54) 48%,
     rgba(6, 2, 4, 0) 100%
   );
   -webkit-mask-image: linear-gradient(
     to top,
     #000 0%,
-    rgba(0, 0, 0, 0.94) 48%,
-    rgba(0, 0, 0, 0.52) 78%,
+    rgba(0, 0, 0, 0.92) 44%,
+    rgba(0, 0, 0, 0.38) 76%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to top,
     #000 0%,
-    rgba(0, 0, 0, 0.94) 48%,
-    rgba(0, 0, 0, 0.52) 78%,
+    rgba(0, 0, 0, 0.92) 44%,
+    rgba(0, 0, 0, 0.38) 76%,
     transparent 100%
   );
 }
