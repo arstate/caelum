@@ -499,7 +499,7 @@ body.velaris-off .ambient-orbs {
 .shiny-btn::before {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
   border: 1.5px solid transparent;
   pointer-events: none;
