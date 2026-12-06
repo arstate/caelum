@@ -68,15 +68,15 @@
       '  vec3 col = u_bg;',
       '  float dist = length(p) * 1.5;',
       '  float vignette = 1.0 - smoothstep(0.3, 1.2, dist);',
-      '  col = mix(col, u_colors[0], smoothstep(0.0, 0.7, n1) * 0.28);',
-      '  col = mix(col, u_colors[1], smoothstep(0.1, 0.8, n2) * 0.18);',
-      '  col = mix(col, u_colors[2], smoothstep(-0.1, 0.7, n3) * 0.20);',
-      '  col = mix(col, u_colors[3], smoothstep(-0.2, 0.5, n1 * n2) * 0.75);',
-      '  float glow = smoothstep(0.75, 0.0, dist) * 0.06;',
+      '  col = mix(col, u_colors[0], smoothstep(-0.15, 0.55, n1) * 0.55);',
+      '  col = mix(col, u_colors[1], smoothstep(0.0, 0.65, n2) * 0.42);',
+      '  col = mix(col, u_colors[2], smoothstep(-0.2, 0.50, n3) * 0.36);',
+      '  col = mix(col, u_colors[3], smoothstep(-0.15, 0.55, n1 * n2) * 0.62);',
+      '  float glow = smoothstep(0.8, 0.0, dist) * 0.14;',
       '  col += u_colors[1] * glow;',
-      '  col = mix(col * 0.12, col, vignette);',
+      '  col = mix(col * 0.25, col, vignette);',
       '  float grain = fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453 + u_time);',
-      '  col += (grain - 0.5) * u_grain * 0.05;',
+      '  col += (grain - 0.5) * u_grain * 0.06;',
       '  gl_FragColor = vec4(col, 1.0);',
       '}'
     ].join('\n');
@@ -134,16 +134,16 @@
       ];
     };
 
-    // Caelum Obsidian-dominant palette with subtle crimson/amber mist
-    const bgRgb = hexToRgb('#090203');
+    // Balanced obsidian-dominant palette with clearly visible moving crimson/ember waves
+    const bgRgb = hexToRgb('#0D0303');
     const paletteFlat = new Float32Array([
-      ...hexToRgb('#330615'), // deep dark crimson mist
-      ...hexToRgb('#6E2808'), // subtle ember glow
-      ...hexToRgb('#24040E'), // dark plum/crimson shadow
-      ...hexToRgb('#090203')  // pure obsidian void
+      ...hexToRgb('#4A0920'), // dark crimson mist
+      ...hexToRgb('#B84A10'), // warm ember wave
+      ...hexToRgb('#7A062E'), // deep ruby accent
+      ...hexToRgb('#0D0303')  // obsidian void
     ]);
 
-    const speed = 1.6;
+    const speed = 2.0;
     const grain = 0.25;
 
     const resize = () => {
