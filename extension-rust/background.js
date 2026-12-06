@@ -217,7 +217,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const keepOpen = Boolean(message.keepOpen);
     const groupTitle = buildTrendsGroupTitle(platform, region);
     const pageTimeoutMs = limit > 25 ? 45000 : 25000;
-    const maxPages = limit > 25 ? 5 : 2;
+    const maxPages = limit > 50 ? 6 : limit > 25 ? 4 : 2;
 
     const createTab = (winId, url) => new Promise((resolve, reject) => {
       const createOpts = { url, active: true };

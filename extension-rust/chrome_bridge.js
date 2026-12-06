@@ -85,6 +85,7 @@
             region: opts.region || 'global',
             assetType: opts.assetType || 'all',
             sortBy: opts.sortBy || 'downloads',
+            limit: Number(opts.limit) || 25,
             keepOpen: Boolean(opts.keepOpen),
             windowId: typeof windowId === 'number' ? windowId : null
           }, (res) => {
