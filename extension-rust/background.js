@@ -210,6 +210,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const region = (TREND_URLS[platform] && TREND_URLS[platform][message.region]) ? message.region : 'global';
     const assetType = ['all', 'photo', 'vector', 'illust', 'video'].includes(message.assetType) ? message.assetType : 'all';
     const sortBy = ['downloads', 'relevance', 'featured', 'newest', 'undiscovered'].includes(message.sortBy) ? message.sortBy : 'downloads';
+    const limit = Math.min(100, Math.max(1, Number(message.limit) || 25));
     const keepOpen = Boolean(message.keepOpen);
     const targetUrl = buildTrendUrl(platform, region, assetType, sortBy);
     const groupTitle = buildTrendsGroupTitle(platform, region);
@@ -239,7 +240,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       chrome.scripting.executeScript({
         target: { tabId },
         function: extractTrendsData,
-        args: [platform, assetType, sortBy]
+        args: [platform, assetType, sortBy, limit]
       }, (results) => {
         if (chrome.runtime.lastError) {
           if (!keepOpen) chrome.tabs.remove(tabId).catch(() => {});
@@ -407,8 +408,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return false;
 });
 
-async function extractTrendsData(platform, assetType = 'all', sortBy = 'downloads') {
+async function extractTrendsData(platform, assetType = 'all', sortBy = 'downloads', limit = 25) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const maxItems = Math.min(100, Math.max(1, Number(limit) || 25));
   const jitter = () => 900 + Math.floor(Math.random() * 500);
   const sortLabelMap = {
     downloads: 'Top Downloads',
@@ -627,12 +629,15 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
       });
     }
 
-    return trends.slice(0, 30);
+    return trends.slice(0, maxItems);
   };
 
   let extracted = collect();
-  const deadline = Date.now() + 4500;
-  while ((extracted.length === 0 || !extracted.some((it) => it.thumb_url)) && Date.now() < deadline) {
+  const deadline = Date.now() + (maxItems > 30 ? 6500 : 4500);
+  while ((extracted.length < maxItems || !extracted.some((it) => it.thumb_url)) && Date.now() < deadline) {
+    if (extracted.length < maxItems) {
+      window.scrollBy(0, 1400);
+    }
     await sleep(500);
     extracted = collect();
   }

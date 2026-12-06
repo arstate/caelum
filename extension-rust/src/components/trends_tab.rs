@@ -97,8 +97,28 @@ struct ScrapeTrendsPayload {
     region: String,
     asset_type: String,
     sort_by: String,
+    limit: usize,
     keep_open: bool,
 }
+
+const LIMIT_OPTIONS: &[DropdownOption] = &[
+    DropdownOption {
+        value: "10",
+        label: "Top 10",
+    },
+    DropdownOption {
+        value: "25",
+        label: "Top 25",
+    },
+    DropdownOption {
+        value: "50",
+        label: "Top 50",
+    },
+    DropdownOption {
+        value: "100",
+        label: "Top 100",
+    },
+];
 
 fn asset_type_badge(asset_type: &str) -> &'static str {
     match asset_type {
@@ -146,6 +166,12 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
         let reg_val = state.trend_region.get_untracked();
         let asset_val = state.trend_asset_type.get_untracked();
         let sort_val = state.trend_sort.get_untracked();
+        let limit_val: usize = state
+            .trend_limit
+            .get_untracked()
+            .parse::<usize>()
+            .unwrap_or(25)
+            .clamp(1, 100);
         let keep_open = state.trend_keep_open.get_untracked();
 
         spawn_local(async move {
@@ -164,6 +190,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     region: reg_val.clone(),
                     asset_type: asset_val.clone(),
                     sort_by: sort_val.clone(),
+                    limit: limit_val,
                     keep_open,
                 };
                 let opts_json =
@@ -181,6 +208,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
             }
 
             if !collected.is_empty() {
+                collected.truncate(limit_val);
                 let n = collected.len();
                 state.trends.set(collected);
                 state.status_text.set(format!("{} trends", n));
@@ -317,30 +345,45 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     </div>
                 </div>
 
-                <label class="meta-toggle-pill">
-                    <span class="meta-toggle-left">
-                        <span class="meta-toggle-title">"Keep Tab Open"</span>
-                    </span>
-                    <span class="meta-toggle-right">
-                        <span class="mono-xs muted">
-                            {move || if state.trend_keep_open.get() { "ON" } else { "OFF" }}
-                        </span>
-                        <input
-                            type="checkbox"
-                            class="pill-check"
-                            prop:checked=move || state.trend_keep_open.get()
-                            on:change=move |ev| {
-                                let checked = event_target_checked(&ev);
-                                state.trend_keep_open.set(checked);
-                                if !checked {
-                                    spawn_local(async move {
-                                        let _ = close_trends_tabs().await;
-                                    });
-                                }
-                            }
+                <div class="row-2">
+                    <div class="field-group">
+                        <span class="field-label">"Top"</span>
+                        <MorphDropdown
+                            options=LIMIT_OPTIONS
+                            value=state.trend_limit.into()
+                            on_change=Callback::new(move |val| state.trend_limit.set(val))
+                            compact=true
+                            aria_label="Select top result limit"
                         />
-                    </span>
-                </label>
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">"Browser"</span>
+                        <label class="meta-toggle-pill">
+                            <span class="meta-toggle-left">
+                                <span class="meta-toggle-title">"Keep Tab"</span>
+                            </span>
+                            <span class="meta-toggle-right">
+                                <span class="mono-xs muted">
+                                    {move || if state.trend_keep_open.get() { "ON" } else { "OFF" }}
+                                </span>
+                                <input
+                                    type="checkbox"
+                                    class="pill-check"
+                                    prop:checked=move || state.trend_keep_open.get()
+                                    on:change=move |ev| {
+                                        let checked = event_target_checked(&ev);
+                                        state.trend_keep_open.set(checked);
+                                        if !checked {
+                                            spawn_local(async move {
+                                                let _ = close_trends_tabs().await;
+                                            });
+                                        }
+                                    }
+                                />
+                            </span>
+                        </label>
+                    </div>
+                </div>
             </section>
 
             {move || {
