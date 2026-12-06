@@ -1,0 +1,307 @@
+/* Tactile & Glow Buttons + Shiny Morph CTA */
+@property --shiny-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --shiny-glow-x {
+  syntax: "<percentage>";
+  initial-value: 50%;
+  inherits: false;
+}
+
+@property --shiny-glow-y {
+  syntax: "<percentage>";
+  initial-value: 0%;
+  inherits: false;
+}
+
+@keyframes shinyAngleSpin {
+  to {
+    --shiny-angle: 360deg;
+  }
+}
+
+@keyframes shinyGlowOrbit {
+  0% {
+    --shiny-glow-x: 50%;
+    --shiny-glow-y: 0%;
+  }
+  25% {
+    --shiny-glow-x: 100%;
+    --shiny-glow-y: 50%;
+  }
+  50% {
+    --shiny-glow-x: 50%;
+    --shiny-glow-y: 100%;
+  }
+  75% {
+    --shiny-glow-x: 0%;
+    --shiny-glow-y: 50%;
+  }
+  100% {
+    --shiny-glow-x: 50%;
+    --shiny-glow-y: 0%;
+  }
+}
+
+.tactile {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.tactile:active {
+  transform: scale(0.97) translateY(1px);
+}
+
+.shiny-btn {
+  --shiny-bg: #120608;
+  --shiny-highlight: #FF7A1A;
+  --shiny-secondary: #FF0055;
+  --shiny-shine: #EFF8FF;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid transparent;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+}
+
+/* Smooth fade-in/out obsidian fill + inner shimmer + rotating conic border (zero center seam) */
+.shiny-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid transparent;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(var(--shiny-bg), var(--shiny-bg)) padding-box,
+    conic-gradient(
+      from var(--shiny-angle),
+      transparent 0%,
+      color-mix(in srgb, var(--shiny-secondary) 40%, transparent) 8%,
+      var(--shiny-highlight) 18%,
+      var(--shiny-shine) 26%,
+      var(--shiny-highlight) 34%,
+      color-mix(in srgb, var(--shiny-secondary) 35%, transparent) 44%,
+      transparent 56%,
+      transparent 100%
+    ) border-box;
+  box-shadow:
+    inset 0 -10px 24px 2px color-mix(in srgb, var(--shiny-highlight) 42%, transparent),
+    inset 0 6px 16px -4px color-mix(in srgb, var(--shiny-secondary) 28%, transparent);
+  opacity: 0;
+  transition: opacity 650ms cubic-bezier(0.25, 1, 0.5, 1);
+  animation: shinyAngleSpin 2.6s linear infinite;
+  animation-play-state: paused;
+}
+
+/* Subtle micro-dots + rotating diagonal inner shimmer */
+.shiny-btn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(var(--shiny-angle));
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 1.5px 1.5px, rgba(239, 248, 255, 0.45) 0.7px, transparent 0) 0 0 / 6px 6px,
+    linear-gradient(
+      -50deg,
+      transparent 38%,
+      color-mix(in srgb, var(--shiny-highlight) 42%, transparent) 50%,
+      transparent 62%
+    );
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 35%, transparent 72%);
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 35%, transparent 72%);
+  opacity: 0;
+  transition: opacity 650ms cubic-bezier(0.25, 1, 0.5, 1);
+  animation: shinyAngleSpin 2.6s linear infinite;
+  animation-play-state: paused;
+}
+
+.shiny-btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.shiny-btn svg {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), color 320ms ease;
+}
+
+.shiny-btn.is-loading {
+  --shiny-bg: #17080C;
+  --shiny-highlight: #FF0055;
+  --shiny-secondary: #FF7A1A;
+  --shiny-shine: #EFF8FF;
+  background: var(--shiny-bg);
+  background-clip: padding-box;
+  cursor: progress;
+  opacity: 1 !important;
+  color: var(--text-primary);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 24px rgba(255, 0, 85, 0.28),
+    0 0 14px rgba(255, 122, 26, 0.24);
+}
+
+.shiny-btn.is-loading::before {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+.shiny-btn.is-loading::after {
+  opacity: 0.55;
+  animation-play-state: running;
+}
+
+.btn-glow-primary {
+  background: linear-gradient(135deg, #FF7A1A 0%, #FF9E4D 100%);
+  color: #0D0303;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 22px rgba(255, 122, 26, 0.36);
+}
+
+.btn-glow-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #FF8D38 0%, #EFF8FF 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 0 26px rgba(255, 122, 26, 0.48);
+}
+
+.btn-glow-primary.is-loading,
+.btn-glow-glass.is-loading {
+  background: var(--shiny-bg);
+  background-clip: padding-box;
+  border-color: transparent;
+}
+
+.btn-glow-primary:disabled:not(.is-loading) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-glow-glass {
+  background:
+    radial-gradient(circle at 18% 0%, rgba(255, 0, 85, 0.22), transparent 58%),
+    radial-gradient(circle at 88% 100%, rgba(255, 122, 26, 0.16), transparent 58%),
+    rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(239, 248, 255, 0.22);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 1px rgba(239, 248, 255, 0.26), 0 6px 18px rgba(255, 0, 85, 0.14);
+}
+
+.btn-glow-glass:hover:not(:disabled) {
+  border-color: rgba(239, 248, 255, 0.36);
+  box-shadow: inset 0 1px 1px rgba(239, 248, 255, 0.34), 0 8px 22px rgba(255, 0, 85, 0.24);
+}
+
+.btn-glow-glass:disabled:not(.is-loading) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-full {
+  width: 100%;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.btn-sm-full {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.btn-sm-pill {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-mini {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-mini:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--text-primary);
+}
+
+.btn-mini-danger:hover {
+  background: rgba(255, 77, 121, 0.15);
+  color: var(--status-error);
+}
+
+.btn-mini-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.btn-mini-icon:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--text-primary);
+}
+
+.header-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
