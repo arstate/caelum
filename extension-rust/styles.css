@@ -149,13 +149,13 @@ body::-webkit-scrollbar-button {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 10px;
+  padding: 6px 8px 6px 10px;
   border-radius: 9999px;
-  background: rgba(16, 6, 8, 0.82);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 7, 10, 0.72) 100%);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
   border: 1px solid rgba(239, 248, 255, 0.14);
-  box-shadow: inset 0 1px 1px 0 rgba(239, 248, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(239, 248, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .brand-group {
@@ -225,16 +225,16 @@ body::-webkit-scrollbar-button {
   box-shadow: 0 0 8px rgba(255, 77, 121, 0.8);
 }
 
-.settings-btn {
-  width: 36px;
+.settings-dock-btn {
   height: 36px;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--text-primary);
+  min-width: 36px;
+  padding: 0 9px;
   flex-shrink: 0;
+}
+
+.settings-dock-btn.active {
+  padding: 0 14px 0 10px;
+  gap: 7px;
 }
 
 /* Main Stage */

@@ -35,13 +35,15 @@ pub fn TopNavbar(state: AppState) -> impl IntoView {
             <div class="header-actions">
                 <button
                     type="button"
+                    role="tab"
                     aria-label="Settings"
                     title="Settings"
+                    aria-selected=move || if tab.get() == ActiveTab::Settings { "true" } else { "false" }
                     class=move || {
                         if tab.get() == ActiveTab::Settings {
-                            "tactile settings-btn btn-glow-primary"
+                            "dock-item settings-dock-btn active"
                         } else {
-                            "tactile settings-btn btn-glow-glass"
+                            "dock-item settings-dock-btn"
                         }
                     }
                     on:click=move |_| {
@@ -56,6 +58,7 @@ pub fn TopNavbar(state: AppState) -> impl IntoView {
                         <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
                         <circle cx="12" cy="12" r="3"></circle>
                     </svg>
+                    <span class="dock-label-wrap"><span class="dock-label">"Settings"</span></span>
                 </button>
             </div>
         </header>
