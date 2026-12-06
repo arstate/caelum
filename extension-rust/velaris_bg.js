@@ -1,10 +1,50 @@
 (function () {
   'use strict';
 
+  let bgEnabled = true;
+  let rafId = 0;
+  let isInitialized = false;
+  let renderFn = null;
+  let canvasEl = null;
+
+  function applyBackgroundState(enabled) {
+    bgEnabled = Boolean(enabled);
+    if (document.body) {
+      document.body.classList.toggle('velaris-off', !bgEnabled);
+    }
+    if (!canvasEl) canvasEl = document.getElementById('velaris-bg');
+    if (canvasEl) {
+      canvasEl.style.opacity = bgEnabled ? '1' : '0';
+    }
+    if (bgEnabled && isInitialized && !rafId && renderFn) {
+      rafId = requestAnimationFrame(renderFn);
+    } else if (!bgEnabled && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  window.__setVelarisBgEnabled = function (enabled) {
+    applyBackgroundState(enabled);
+  };
+
+  function loadInitialPreference() {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(['animated_bg'], (res) => {
+        if (chrome.runtime && chrome.runtime.lastError) return;
+        const enabled = res && typeof res.animated_bg === 'boolean' ? res.animated_bg : true;
+        applyBackgroundState(enabled);
+      });
+    }
+  }
+
   function initVelarisBg() {
     const canvas = document.getElementById('velaris-bg');
     if (!canvas) return;
+    canvasEl = canvas;
+    loadInitialPreference();
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyBackgroundState(false);
       return;
     }
 
@@ -160,8 +200,12 @@
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    let rafId = 0;
+    isInitialized = true;
     const render = (t) => {
+      if (!bgEnabled) {
+        rafId = 0;
+        return;
+      }
       if (!document.hidden) {
         gl.uniform2f(locs.res, canvas.width, canvas.height);
         gl.uniform1f(locs.time, t * 0.001 * speed);
@@ -172,8 +216,11 @@
       }
       rafId = requestAnimationFrame(render);
     };
+    renderFn = render;
 
-    rafId = requestAnimationFrame(render);
+    if (bgEnabled) {
+      rafId = requestAnimationFrame(render);
+    }
 
     window.addEventListener('pagehide', () => {
       if (rafId) cancelAnimationFrame(rafId);

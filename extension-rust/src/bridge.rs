@@ -42,6 +42,13 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = openExtensionsPage)]
     fn js_open_extensions_page() -> Promise;
+
+    #[wasm_bindgen(js_name = __setVelarisBgEnabled)]
+    fn js_set_velaris_bg_enabled(enabled: bool);
+}
+
+pub fn set_velaris_bg_enabled(enabled: bool) {
+    js_set_velaris_bg_enabled(enabled);
 }
 
 fn err_str(e: JsValue) -> String {

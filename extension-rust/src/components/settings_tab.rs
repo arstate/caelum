@@ -337,6 +337,29 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                         {move || format!("Images smaller than {}px are ignored during tab scans.", state.min_image_size.get())}
                     </span>
                 </div>
+
+                <label class="meta-toggle-pill">
+                    <span class="meta-toggle-left">
+                        <svg class="accent-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                        </svg>
+                        <span class="meta-toggle-title">"Animated Background"</span>
+                    </span>
+                    <span class="meta-toggle-right">
+                        <span class="mono-xs">{move || if state.animated_bg.get() { "ON" } else { "OFF" }}</span>
+                        <input
+                            type="checkbox"
+                            class="pill-check"
+                            prop:checked=move || state.animated_bg.get()
+                            on:change=move |ev| {
+                                let checked = event_target_checked(&ev);
+                                state.animated_bg.set(checked);
+                                crate::bridge::set_velaris_bg_enabled(checked);
+                                save_all();
+                            }
+                        />
+                    </span>
+                </label>
             </section>
 
             // Card 4: App Updates

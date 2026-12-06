@@ -174,6 +174,12 @@ pub struct PersistedSettings {
     pub gemini_keys: Vec<String>,
     pub groq_keys: Vec<String>,
     pub min_image_size: u32,
+    #[serde(default = "default_animated_bg")]
+    pub animated_bg: bool,
+}
+
+fn default_animated_bg() -> bool {
+    true
 }
 
 impl Default for PersistedSettings {
@@ -187,6 +193,7 @@ impl Default for PersistedSettings {
             gemini_keys: Vec::new(),
             groq_keys: Vec::new(),
             min_image_size: 120,
+            animated_bg: true,
         }
     }
 }
@@ -208,6 +215,7 @@ pub struct AppState {
     pub gemini_keys: RwSignal<Vec<String>>,
     pub groq_keys: RwSignal<Vec<String>>,
     pub min_image_size: RwSignal<u32>,
+    pub animated_bg: RwSignal<bool>,
 
     pub gen_mode: RwSignal<GenMode>,
     pub style_preset: RwSignal<String>,
@@ -255,6 +263,7 @@ impl AppState {
             gemini_keys: RwSignal::new(Vec::new()),
             groq_keys: RwSignal::new(Vec::new()),
             min_image_size: RwSignal::new(120),
+            animated_bg: RwSignal::new(true),
 
             gen_mode: RwSignal::new(GenMode::Image),
             style_preset: RwSignal::new("Auto".to_string()),
@@ -333,6 +342,7 @@ impl AppState {
             gemini_keys: self.gemini_keys.get_untracked(),
             groq_keys: self.groq_keys.get_untracked(),
             min_image_size: self.min_image_size.get_untracked(),
+            animated_bg: self.animated_bg.get_untracked(),
         }
     }
 
@@ -368,6 +378,8 @@ impl AppState {
         if p.min_image_size >= 32 {
             self.min_image_size.set(p.min_image_size);
         }
+        self.animated_bg.set(p.animated_bg);
+        crate::bridge::set_velaris_bg_enabled(p.animated_bg);
     }
 }
 

@@ -89,6 +89,7 @@ body::-webkit-scrollbar-button {
   pointer-events: none;
   z-index: 0;
   display: block;
+  transition: opacity 320ms ease;
 }
 
 .ambient-orbs {
@@ -98,6 +99,11 @@ body::-webkit-scrollbar-button {
   z-index: 0;
   overflow: hidden;
   opacity: 0.22;
+  transition: opacity 320ms ease;
+}
+
+body.velaris-off .ambient-orbs {
+  opacity: 1;
 }
 
 .orb {

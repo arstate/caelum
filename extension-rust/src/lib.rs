@@ -43,6 +43,7 @@ fn App() -> impl IntoView {
                 "gemini_keys",
                 "groq_keys",
                 "min_image_size",
+                "animated_bg",
                 HISTORY_STORAGE_KEY,
                 "pendingMagicKeyword",
                 "pendingContextScrape",
