@@ -323,7 +323,7 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                     <span class="field-label">"Search Keyword (Optional)"</span>
                     <input
                         type="text"
-                        class="field-input"
+                        class="input"
                         placeholder="Leave blank for trending, or e.g. neon cyberpunk..."
                         prop:value=move || state.trend_keyword.get()
                         on:input=move |ev| state.trend_keyword.set(event_target_value(&ev))
