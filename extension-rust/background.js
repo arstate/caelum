@@ -92,14 +92,17 @@ function buildTrendUrl(platform, region, assetType, sortBy, page = 1, keyword = 
   };
   const order = adobeOrderMap[sortBy] || 'nb_downloads';
   const filterMap = {
-    photo: '&filters%5Bcontent_type%3Aphoto%5D=1',
-    vector: '&filters%5Bcontent_type%3Azip_vector%5D=1',
-    illust: '&filters%5Bcontent_type%3Aillustration%5D=1',
-    video: '&filters%5Bcontent_type%3Avideo%5D=1'
+    photo: 'filters%5Bcontent_type%3Aphoto%5D=1',
+    vector: 'filters%5Bcontent_type%3Azip_vector%5D=1',
+    illust: 'filters%5Bcontent_type%3Aillustration%5D=1',
+    video: 'filters%5Bcontent_type%3Avideo%5D=1'
   };
-  const kwParam = cleanKw ? `&k=${encodeURIComponent(cleanKw)}` : '';
-  const pageParam = pageNum > 1 ? `&search_page=${pageNum}` : '';
-  return `${base}?order=${order}${kwParam}${filterMap[assetType] || ''}${pageParam}`;
+  const params = [];
+  if (cleanKw) params.push(`k=${encodeURIComponent(cleanKw)}`);
+  params.push(`order=${order}`);
+  if (filterMap[assetType]) params.push(filterMap[assetType]);
+  if (pageNum > 1) params.push(`search_page=${pageNum}`);
+  return `${base}?${params.join('&')}`;
 }
 
 function buildTrendsGroupTitle(platform, region) {
@@ -378,11 +381,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         const merged = new Map();
         for (let page = 1; page <= maxPages; page++) {
+          const pageUrl = page === 1
+            ? firstUrl
+            : buildTrendUrl(platform, region, assetType, sortBy, page, keyword);
           if (page === 1) {
             await waitForTabComplete(targetTabId, pageTimeoutMs);
           } else {
-            const nextUrl = buildTrendUrl(platform, region, assetType, sortBy, page, keyword);
-            await navigateTab(targetTabId, nextUrl, pageTimeoutMs);
+            await navigateTab(targetTabId, pageUrl, pageTimeoutMs);
           }
 
           const remaining = limit - merged.size;
@@ -396,7 +401,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           const pageItems = (payload && Array.isArray(payload.items)) ? payload.items : [];
           let addedThisPage = 0;
           for (const item of pageItems) {
-            const key = item.url || (item.term || '').toLowerCase();
+            const key = (item.url && item.url !== pageUrl ? item.url : '') || (item.term || '').toLowerCase();
             if (!key) continue;
             if (!merged.has(key)) {
               merged.set(key, item);
@@ -530,6 +535,7 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
     if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return '';
     const lower = trimmed.toLowerCase();
     if (lower.includes('spacer') || lower.includes('blank.') || lower.includes('/placeholders/') || lower.includes('placeholder.')) return '';
+    if (/\.svg(\?|#|$)/i.test(lower)) return '';
     if (/\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i.test(lower)) return '';
     try {
       return new URL(trimmed, window.location.href).href;
@@ -558,8 +564,8 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         if (abs) return abs;
       }
     }
-    const source = container.querySelector('picture source[srcset]');
-    if (source) {
+    const sources = Array.from(container.querySelectorAll('picture source[srcset], source[srcset]'));
+    for (const source of sources) {
       const abs = normalizeUrl(firstSrcFromSet(source.getAttribute('srcset')));
       if (abs) return abs;
     }
@@ -659,7 +665,7 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
         if (!term || term.length < 2 || isNavNoise(term)) return;
         matchedTable = true;
         const linkEl = row.tagName === 'A' ? row : (row.querySelector('a[href]') || row.closest('a'));
-        const url = linkEl ? linkEl.href : window.location.href;
+        const url = linkEl ? linkEl.href : '';
         const results = cells[2] ? (cells[2].innerText || '').trim() : '';
         const demand = cells[3] ? (cells[3].innerText || '').trim() : '';
         const growth = cells[4] ? (cells[4].innerText || '').trim() : '';

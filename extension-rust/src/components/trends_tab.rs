@@ -467,6 +467,8 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                 let has_url = !item_url.is_empty();
                                 let has_thumb = !item.thumb_url.is_empty();
                                 let thumb = item.thumb_url.clone();
+                                let thumb_alt = item.term.clone();
+                                let img_failed = RwSignal::new(false);
                                 let plat = platform_short(&item.platform);
                                 let badge = asset_type_badge(&item.asset_type);
                                 let (metric_text, highlight) = metric_summary(&item);
@@ -481,9 +483,16 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
                                 view! {
                                     <article class="trend-card trend-hero trend-row-glass">
                                         <div class="trend-hero-media">
-                                            {if has_thumb {
+                                            {move || if has_thumb && !img_failed.get() {
                                                 view! {
-                                                    <img src=thumb alt=item.term.clone() loading="lazy" class="trend-hero-img" />
+                                                    <img
+                                                        src=thumb.clone()
+                                                        alt=thumb_alt.clone()
+                                                        referrerpolicy="no-referrer"
+                                                        decoding="async"
+                                                        class="trend-hero-img"
+                                                        on:error=move |_| img_failed.set(true)
+                                                    />
                                                 }.into_any()
                                             } else {
                                                 view! {
