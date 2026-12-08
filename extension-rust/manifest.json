@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Caelum — Prompt Studio",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Caelum Prompt Studio: scrape web images or batch-generate forensic English AI prompts & negative prompts via OpenRouter, Gemini, or Groq.",
   "permissions": [
     "sidePanel",
