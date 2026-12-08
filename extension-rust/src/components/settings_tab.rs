@@ -370,6 +370,58 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
                 </label>
             </section>
 
+            // Card 3.5: Google Flow Project URL
+            <section class="surface-card glass-card" aria-label="Google Flow Project">
+                <div class="card-header">
+                    <div class="title-with-icon">
+                        <svg class="accent-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <h2 class="card-title">"Google Flow Project"</h2>
+                    </div>
+                    <span class=move || {
+                        if crate::state::is_valid_flow_project_url(&state.flow_project_url.get()) {
+                            "mono-xs accent-text"
+                        } else {
+                            "mono-xs muted"
+                        }
+                    }>
+                        {move || {
+                            if crate::state::is_valid_flow_project_url(&state.flow_project_url.get()) {
+                                "Linked"
+                            } else {
+                                "Unlinked"
+                            }
+                        }}
+                    </span>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">"FLOW PROJECT URL"</label>
+                    <input
+                        type="url"
+                        class="input input-mono"
+                        placeholder="https://flow.google.com/project/..."
+                        prop:value=move || state.flow_project_url.get()
+                        on:input=move |ev| {
+                            let val = event_target_value(&ev);
+                            state.flow_project_url.set(val.clone());
+                            if let Ok(json) = serde_json::to_string(&serde_json::json!({
+                                crate::state::FLOW_PROJECT_URL_KEY: val
+                            })) {
+                                spawn_local(async move {
+                                    let _ = crate::bridge::storage_set(&json).await;
+                                });
+                            }
+                        }
+                    />
+                    <span class="card-subcopy">
+                        "Used by the Flow tab to automate image generation in your signed-in Google Flow project tab."
+                    </span>
+                </div>
+            </section>
+
             // Card 4: App Updates
             <section class="surface-card glass-card" aria-label="App Updates">
                 <div class="card-header">

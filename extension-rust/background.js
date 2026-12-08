@@ -1,3 +1,5 @@
+importScripts('bg_trends.js', 'bg_flow.js');
+
 // Background Service Worker (MV3 Safe — No FileReader in SW)
 
 chrome.sidePanel
@@ -152,6 +154,181 @@ async function groupTrendsTab(tabId, windowId, title) {
   }
 }
 
+function extractFlowProjectId(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const u = new URL(rawUrl);
+    if (u.origin !== 'https://flow.google.com') return '';
+    const m = u.pathname.match(/^\/project\/([a-zA-Z0-9-]+)/);
+    return m ? m[1] : '';
+  } catch (_e) {
+    return '';
+  }
+}
+
+function waitForTabComplete(tabId, timeoutMs = 30000, waitForNavigation = false) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let timer = null;
+    let sawLoading = !waitForNavigation;
+
+    const finish = (fn, val) => {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.tabs.onRemoved.removeListener(onRemoved);
+      fn(val);
+    };
+
+    const onRemoved = (tid) => {
+      if (tid === tabId) finish(reject, new Error('Flow tab was closed'));
+    };
+
+    const onUpdated = (tid, changeInfo) => {
+      if (tid !== tabId) return;
+      if (changeInfo.status === 'loading' || changeInfo.url) sawLoading = true;
+      if (sawLoading && changeInfo.status === 'complete') finish(resolve, true);
+    };
+
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.onRemoved.addListener(onRemoved);
+    timer = setTimeout(() => finish(resolve, true), timeoutMs);
+
+    if (!waitForNavigation) {
+      chrome.tabs.get(tabId, (t) => {
+        if (!chrome.runtime.lastError && t && t.status === 'complete' && !t.discarded) {
+          finish(resolve, true);
+        }
+      });
+    }
+  });
+}
+
+async function ensureFlowTabGroup(tab) {
+  if (!tab || !tab.id || !chrome.tabs.group) return;
+  try {
+    if (typeof tab.groupId === 'number' && tab.groupId !== -1) return;
+    let existingGroupId = null;
+    if (chrome.tabGroups && chrome.tabGroups.query) {
+      existingGroupId = await new Promise((res) => {
+        chrome.tabGroups.query({ windowId: tab.windowId, title: 'Caelum Flow' }, (groups) => {
+          res(!chrome.runtime.lastError && groups && groups.length > 0 ? groups[0].id : null);
+        });
+      });
+    }
+    const groupOpts = existingGroupId !== null
+      ? { groupId: existingGroupId, tabIds: [tab.id] }
+      : { tabIds: [tab.id] };
+    const groupId = await new Promise((res) => {
+      chrome.tabs.group(groupOpts, (gid) => res(chrome.runtime.lastError ? null : gid));
+    });
+    if (existingGroupId === null && groupId !== null && groupId !== undefined && chrome.tabGroups && chrome.tabGroups.update) {
+      await new Promise((res) => {
+        chrome.tabGroups.update(groupId, { title: 'Caelum Flow', color: 'orange' }, () => res());
+      });
+    }
+  } catch (_e) {}
+}
+
+async function findOrCreateFlowTab(projectUrl, { preferredWindowId = null, createIfMissing = true } = {}) {
+  const targetProjectId = extractFlowProjectId(projectUrl);
+  if (!targetProjectId) throw new Error('Invalid Flow Project URL.');
+
+  const tabs = await new Promise((resolve, reject) => {
+    chrome.tabs.query({}, (res) => {
+      if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+      else resolve(res || []);
+    });
+  });
+
+  const pickPreferred = (list) => {
+    if (!list || list.length === 0) return null;
+    if (preferredWindowId !== null) {
+      const sameWin = list.find((t) => t.windowId === preferredWindowId);
+      if (sameWin) return sameWin;
+    }
+    return list[0];
+  };
+
+  const exactMatches = tabs.filter((t) => extractFlowProjectId(t.pendingUrl || t.url || '') === targetProjectId);
+  const exactTab = pickPreferred(exactMatches);
+  if (exactTab && exactTab.id) {
+    return { tab: exactTab, created: false, navigated: false };
+  }
+
+  if (!createIfMissing) return null;
+
+  let caelumGroupIds = new Set();
+  if (chrome.tabGroups && chrome.tabGroups.query) {
+    const groups = await new Promise((res) => {
+      chrome.tabGroups.query({ title: 'Caelum Flow' }, (gs) => res(chrome.runtime.lastError ? [] : (gs || [])));
+    });
+    caelumGroupIds = new Set(groups.map((g) => g.id));
+  }
+
+  const groupMatches = tabs.filter((t) => caelumGroupIds.has(t.groupId));
+  const flowMatches = tabs.filter((t) => /^https:\/\/flow\.google\.com(\/|$)/i.test(t.pendingUrl || t.url || ''));
+  const reuseTab = pickPreferred(groupMatches) || pickPreferred(flowMatches);
+
+  if (reuseTab && reuseTab.id) {
+    const updatedTab = await new Promise((resolve, reject) => {
+      chrome.tabs.update(reuseTab.id, { url: projectUrl, active: false }, (t) => {
+        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+        else resolve(t || reuseTab);
+      });
+    });
+    return { tab: updatedTab, created: false, navigated: true };
+  }
+
+  const createOpts = { url: projectUrl, active: false };
+  if (preferredWindowId !== null) createOpts.windowId = preferredWindowId;
+  const newTab = await new Promise((resolve, reject) => {
+    chrome.tabs.create(createOpts, (nt) => {
+      if (chrome.runtime.lastError || !nt || !nt.id) {
+        reject(new Error((chrome.runtime.lastError && chrome.runtime.lastError.message) || 'Failed to open Flow tab'));
+        return;
+      }
+      resolve(nt);
+    });
+  });
+  return { tab: newTab, created: true, navigated: true };
+}
+
+async function ensureFlowTabReady(projectUrl, preferredWindowId = null, timeoutMs = 30000) {
+  const { tab, created, navigated } = await findOrCreateFlowTab(projectUrl, { preferredWindowId, createIfMissing: true });
+  await ensureFlowTabGroup(tab);
+  if (!created && !navigated && tab.discarded) {
+    await new Promise((res) => chrome.tabs.reload(tab.id, {}, () => res()));
+    await waitForTabComplete(tab.id, timeoutMs, true);
+  } else if (created || navigated || tab.status !== 'complete') {
+    await waitForTabComplete(tab.id, timeoutMs, navigated);
+  }
+  return tab;
+}
+
+async function withFlowDebugger(tabId, fn) {
+  if (!chrome.debugger) return { attached: false };
+  const target = { tabId };
+  const attached = await new Promise((res) => {
+    chrome.debugger.attach(target, '1.3', () => res(!chrome.runtime.lastError));
+  });
+  if (!attached) return { attached: false };
+  const sendCmd = (method, params) => new Promise((res) => {
+    chrome.debugger.sendCommand(target, method, params, () => res(!chrome.runtime.lastError));
+  });
+  const clickAt = async (pt) => {
+    await sendCmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y });
+    await sendCmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+    await sendCmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+  };
+  try {
+    return { attached: true, result: await fn({ sendCmd, clickAt }) };
+  } finally {
+    await new Promise((res) => chrome.debugger.detach(target, () => res()));
+  }
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'scrapeImages') {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -226,12 +403,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const limit = Math.min(100, Math.max(1, Number(message.limit) || 25));
     const keyword = typeof message.keyword === 'string' ? message.keyword.trim() : '';
     const keepOpen = Boolean(message.keepOpen);
+    const backgroundMode = Boolean(message.background);
     const groupTitle = buildTrendsGroupTitle(platform, region);
     const pageTimeoutMs = limit > 25 ? 45000 : 25000;
     const maxPages = limit > 50 ? 6 : limit > 25 ? 4 : 2;
 
     const createTab = (winId, url) => new Promise((resolve, reject) => {
-      const createOpts = { url, active: true };
+      const createOpts = { url, active: !backgroundMode };
       if (typeof winId === 'number') createOpts.windowId = winId;
       chrome.tabs.create(createOpts, (tab) => {
         if (chrome.runtime.lastError || !tab || !tab.id) {
@@ -239,49 +417,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           return;
         }
         resolve(tab);
-      });
-    });
-
-    const waitForTabComplete = (tabId, timeoutMs) => new Promise((resolve, reject) => {
-      let done = false;
-      let timer = null;
-
-      const finish = (fn, val) => {
-        if (done) return;
-        done = true;
-        if (timer) clearTimeout(timer);
-        chrome.tabs.onUpdated.removeListener(onUpdated);
-        chrome.tabs.onRemoved.removeListener(onRemoved);
-        fn(val);
-      };
-
-      const onRemoved = (tid) => {
-        if (tid === tabId) finish(reject, new Error('Trends tab was closed before extraction'));
-      };
-
-      const onUpdated = (tid, changeInfo) => {
-        if (tid === tabId && changeInfo.status === 'complete') {
-          finish(resolve, true);
-        }
-      };
-
-      chrome.tabs.onUpdated.addListener(onUpdated);
-      chrome.tabs.onRemoved.addListener(onRemoved);
-
-      timer = setTimeout(() => {
-        chrome.tabs.get(tabId, (t) => {
-          if (chrome.runtime.lastError || !t) {
-            finish(reject, new Error('Trends tab closed before completion'));
-          } else {
-            finish(resolve, true);
-          }
-        });
-      }, timeoutMs);
-
-      chrome.tabs.get(tabId, (t) => {
-        if (!chrome.runtime.lastError && t && t.status === 'complete') {
-          finish(resolve, true);
-        }
       });
     });
 
@@ -373,7 +508,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         targetTabId = tab.id;
 
         if (typeof tab.windowId === 'number') {
-          chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+          if (!backgroundMode) {
+            chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+          }
           if (keepOpen) {
             groupTrendsTab(targetTabId, tab.windowId, groupTitle);
           }
@@ -517,291 +654,270 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  return false;
-});
-
-async function extractTrendsData(platform, assetType = 'all', sortBy = 'downloads', limit = 25) {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const maxItems = Math.min(100, Math.max(1, Number(limit) || 25));
-  const sortLabelMap = {
-    downloads: 'Top Downloads',
-    relevance: 'Relevance',
-    featured: 'Featured',
-    newest: 'Newest',
-    undiscovered: 'Undiscovered'
-  };
-  const sortLabel = sortLabelMap[sortBy] || 'Top Downloads';
-
-  const inferType = (url, text, fallbackType) => {
-    if (fallbackType && fallbackType !== 'all') return fallbackType;
-    const u = (url || '').toLowerCase();
-    const t = (text || '').toLowerCase();
-    if (u.includes('/video') || t.includes('footage')) return 'video';
-    if (u.includes('vector') || t.includes('vector') || t.includes('eps') || t.includes('svg')) return 'vector';
-    if (u.includes('illust') || t.includes('illustration')) return 'illust';
-    return 'photo';
-  };
-
-  const firstSrcFromSet = (srcset) => {
-    if (!srcset) return '';
-    const first = srcset.trim().split(/,\s+(?=https?:\/\/|\/\/|\/)/)[0] || '';
-    return first.trim().split(/\s+/)[0] || '';
-  };
-
-  const normalizeUrl = (raw) => {
-    if (!raw) return '';
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return '';
-    const lower = trimmed.toLowerCase();
-    if (lower.includes('spacer') || lower.includes('blank.') || lower.includes('/placeholders/') || lower.includes('placeholder.')) return '';
-    if (/\.svg(\?|#|$)/i.test(lower)) return '';
-    if (/\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i.test(lower)) return '';
-    try {
-      return new URL(trimmed, window.location.href).href;
-    } catch (_e) {
-      return '';
+  if (message.action === 'openExternalUrl') {
+    const targetUrl = typeof message.url === 'string' ? message.url.trim() : '';
+    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+      sendResponse({ success: false, error: 'Invalid URL' });
+      return false;
     }
-  };
-
-  const pickThumb = (container) => {
-    if (!container) return '';
-    const imgs = container.tagName === 'IMG' ? [container] : Array.from(container.querySelectorAll('img'));
-    for (const img of imgs) {
-      const rect = img.getBoundingClientRect ? img.getBoundingClientRect() : { width: 0, height: 0 };
-      if (rect.width > 0 && rect.width < 28 && rect.height > 0 && rect.height < 28) continue;
-      const candidates = [
-        img.currentSrc,
-        img.src,
-        img.getAttribute('data-src'),
-        img.getAttribute('data-lazy-src'),
-        img.getAttribute('data-original'),
-        firstSrcFromSet(img.getAttribute('srcset')),
-        firstSrcFromSet(img.getAttribute('data-srcset'))
-      ];
-      for (const raw of candidates) {
-        const abs = normalizeUrl(raw);
-        if (abs) return abs;
+    chrome.tabs.create({ url: targetUrl }, () => {
+      if (chrome.runtime.lastError) {
+        sendResponse({ success: false, error: chrome.runtime.lastError.message });
+      } else {
+        sendResponse({ success: true });
       }
-    }
-    const sources = Array.from(container.querySelectorAll('picture source[srcset], source[srcset]'));
-    for (const source of sources) {
-      const abs = normalizeUrl(firstSrcFromSet(source.getAttribute('srcset')));
-      if (abs) return abs;
-    }
-    const video = container.querySelector('video[poster]');
-    if (video) {
-      const abs = normalizeUrl(video.getAttribute('poster'));
-      if (abs) return abs;
-    }
-    const metaThumb = container.querySelector('meta[itemprop="thumbnailUrl"][content]');
-    if (metaThumb) {
-      const abs = normalizeUrl(metaThumb.getAttribute('content'));
-      if (abs) return abs;
-    }
-    const metaContent = container.querySelector('meta[itemprop="contentUrl"][content]');
-    if (metaContent) {
-      const abs = normalizeUrl(metaContent.getAttribute('content'));
-      if (abs) return abs;
-    }
-    const bgTarget = container.querySelector('[style*="background-image"]') || container;
-    const bg = bgTarget && window.getComputedStyle(bgTarget).backgroundImage;
-    if (bg && bg.startsWith('url(')) {
-      const m = bg.match(/url\(['"]?(.*?)['"]?\)/);
-      if (m && m[1]) {
-        const abs = normalizeUrl(m[1]);
-        if (abs) return abs;
-      }
-    }
-    return '';
-  };
-
-  const isChromeUiNode = (el) => {
-    if (!el || !el.closest) return false;
-    return Boolean(
-      el.closest(
-        'header, nav, footer, aside, [role="navigation"], [role="banner"], [role="menu"], [role="complementary"], [data-t*="filter"], [data-t*="facet"], [data-t*="sidebar"], [data-t*="search-filters"], [data-automation*="filter"]'
-      )
-    );
-  };
-
-  const isNavNoise = (term) => {
-    const t = (term || '').toLowerCase();
-    return (
-      t === 'profile' ||
-      t === 'stock home page' ||
-      t === 'adobe stock' ||
-      t === 'sign in' ||
-      t === 'home' ||
-      t === 'pricing' ||
-      t === 'learn more'
-    );
-  };
-
-  const isBlocked = () => {
-    const t = (document.title || '').toLowerCase();
-    if (
-      t.includes('just a moment') ||
-      t.includes('attention required') ||
-      document.querySelector('#challenge-running, .cf-browser-verification')
-    ) {
-      return 'Bot/CAPTCHA verification detected — complete it in the opened tab & retry.';
-    }
-    return null;
-  };
-
-  if (isBlocked()) {
-    return { items: [], blocked: isBlocked() };
+    });
+    return true;
   }
 
-  const accumulated = new Map();
-
-  const upsertTrend = (item) => {
-    const key = (item.url && item.url !== window.location.href ? item.url : '') || item.term.toLowerCase();
-    if (!key) return;
-    if (!accumulated.has(key)) {
-      accumulated.set(key, item);
-    } else {
-      const existing = accumulated.get(key);
-      if (!existing.thumb_url && item.thumb_url) {
-        accumulated.set(key, item);
-      }
-    }
-  };
-
-  const collectIntoAccumulator = () => {
-    if (platform === 'shutterstock') {
-      let matchedTable = false;
-      const rows = document.querySelectorAll('table tbody tr, [data-automation="results-cell"]');
-      rows.forEach((node) => {
-        if (isChromeUiNode(node)) return;
-        const row = node.tagName === 'TR' ? node : node.closest('tr, a, [data-automation="trend-card"]');
-        if (!row || isChromeUiNode(row)) return;
-        const cells = row.querySelectorAll('td');
-        const termEl = row.querySelector('h2, h3, [data-automation="trend-term"], [data-automation="results-cell"]') || cells[1] || cells[0] || row;
-        const imgEl = row.querySelector('img[alt]');
-        const rawTerm = ((termEl && termEl.innerText) || (imgEl && imgEl.getAttribute('alt')) || '').split('\n')[0].replace(/\s+/g, ' ').trim();
-        const term = rawTerm.length > 90 ? rawTerm.slice(0, 90).trim() : rawTerm;
-        if (!term || term.length < 2 || isNavNoise(term)) return;
-        matchedTable = true;
-        const linkEl = row.tagName === 'A' ? row : (row.querySelector('a[href]') || row.closest('a'));
-        const url = linkEl ? linkEl.href : '';
-        const results = cells[2] ? (cells[2].innerText || '').trim() : '';
-        const demand = cells[3] ? (cells[3].innerText || '').trim() : '';
-        const growth = cells[4] ? (cells[4].innerText || '').trim() : '';
-        const thumbUrl = pickThumb(row);
-        upsertTrend({
-          term,
-          results,
-          demand,
-          growth,
-          url,
-          platform: 'shutterstock',
-          asset_type: inferType(url, term, assetType),
-          thumb_url: thumbUrl
-        });
+  if (message.action === 'generateFlowImage') {
+    const projectUrl = typeof message.projectUrl === 'string' ? message.projectUrl.trim() : '';
+    if (!/^https:\/\/flow\.google\.com\/project\/[a-zA-Z0-9-]+/.test(projectUrl)) {
+      sendResponse({
+        success: false,
+        error: 'Invalid Flow Project URL. Expected https://flow.google.com/project/<id>'
       });
+      return false;
+    }
+    const prompt = typeof message.prompt === 'string' ? message.prompt.trim() : '';
+    if (!prompt) {
+      sendResponse({ success: false, error: 'Prompt is empty' });
+      return false;
+    }
+    const negativePrompt = typeof message.negativePrompt === 'string' ? message.negativePrompt.trim() : '';
+    const fullPrompt = negativePrompt ? `${prompt}\n\nAvoid: ${negativePrompt}` : prompt;
+    const mode = typeof message.mode === 'string' ? message.mode : 'Image';
+    const model = typeof message.model === 'string' ? message.model : 'Nano Banana 2.1';
+    const aspect = typeof message.aspect === 'string' ? message.aspect : '16:9';
+    const thinking = typeof message.thinking === 'string' ? message.thinking : 'High';
+    const count = Math.min(4, Math.max(1, Number(message.count) || 4));
+    const preferredWindowId = typeof message.windowId === 'number' ? message.windowId : null;
+    const rawRefImage = typeof message.refImage === 'string' ? message.refImage.trim() : '';
 
-      if (accumulated.size < maxItems && !document.querySelector('table tbody tr')) {
-        const ssAnchors = Array.from(document.querySelectorAll('main a[href*="/image-"], main a[href*="/video/clip-"], main a[href*="/video-"], main a[href*="/search/"], [data-automation="AssetGrids_GridItemContainer_div"] a[href]'))
-          .filter((el) => !isChromeUiNode(el));
-        ssAnchors.forEach((el) => {
-          const card = el.closest('[data-automation="AssetGrids_GridItemContainer_div"], article, div[role="listitem"]') || el.parentElement;
-          const img = (card && card.querySelector('img')) || el.querySelector('img');
-          const thumbUrl = pickThumb(card || el);
-          if (!thumbUrl) return;
-          const rawTerm = ((img && img.getAttribute('alt')) || el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || '').split('\n')[0].replace(/\s+/g, ' ').trim();
-          const term = rawTerm.length > 90 ? rawTerm.slice(0, 90).trim() : rawTerm;
-          if (term && term.length > 2 && !isNavNoise(term)) {
-            upsertTrend({
-              term,
-              results: '',
-              demand: sortLabel,
-              growth: '',
-              url: el.href || window.location.href,
-              platform: 'shutterstock',
-              asset_type: inferType(el.href, term, assetType),
-              thumb_url: thumbUrl
-            });
+    const resolveRefDataUrl = async (src) => {
+      if (!src) return '';
+      if (src.startsWith('data:image/')) return src;
+      if (/^https?:\/\//i.test(src)) {
+        try {
+          const resp = await fetch(src);
+          if (!resp.ok) return '';
+          const mime = resp.headers.get('content-type') || 'image/jpeg';
+          return `data:${mime};base64,${arrayBufferToBase64(await resp.arrayBuffer())}`;
+        } catch (_e) {
+          return '';
+        }
+      }
+      return '';
+    };
+
+    (async () => {
+      let keepAlive = null;
+      const cleanup = () => {
+        if (keepAlive) {
+          clearInterval(keepAlive);
+          keepAlive = null;
+        }
+      };
+      try {
+        keepAlive = setInterval(() => {
+          chrome.runtime.getPlatformInfo(() => {});
+        }, 20000);
+
+        const tab = await ensureFlowTabReady(projectUrl, preferredWindowId, 30000);
+        const refDataUrl = await resolveRefDataUrl(rawRefImage);
+        const execMain = (fn, args) => new Promise((resolve, reject) => {
+          chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            world: 'MAIN',
+            function: fn,
+            args
+          }, (results) => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+              return;
+            }
+            resolve(results && results[0] ? results[0].result : null);
+          });
+        });
+
+        const sendTrustedSubmit = async (submitRect, inputRect) => {
+          const res = await withFlowDebugger(tab.id, async ({ sendCmd, clickAt }) => {
+            if (submitRect && submitRect.x > 0 && submitRect.y > 0) {
+              await clickAt(submitRect);
+            } else if (inputRect && inputRect.x > 0 && inputRect.y > 0) {
+              await clickAt(inputRect);
+              for (const type of ['keyDown', 'keyUp']) {
+                await sendCmd('Input.dispatchKeyEvent', {
+                  type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13
+                });
+              }
+            }
+            return true;
+          });
+          return res.attached;
+        };
+
+        const prep = await execMain(prepareFlowPrompt, [{ prompt: fullPrompt, mode, model, aspect, thinking, count, refImage: refDataUrl }]);
+        if (!prep || !prep.success) {
+          cleanup();
+          sendResponse({
+            success: false,
+            error: (prep && prep.error) || 'Failed to prepare Flow prompt'
+          });
+          return;
+        }
+
+        const trustedOk = await sendTrustedSubmit(prep.submitRect, prep.inputRect);
+        const payload = await execMain(waitForFlowImages, [{
+          beforeUrls: prep.beforeUrls || [],
+          targetCount: prep.targetCount || count,
+          useFallbackClick: !trustedOk
+        }]);
+        cleanup();
+        if (payload && payload.success) {
+          sendResponse({ success: true, images: payload.images || [] });
+        } else {
+          sendResponse({
+            success: false,
+            error: (payload && payload.error) || 'Flow generation did not return images'
+          });
+        }
+      } catch (err) {
+        cleanup();
+        sendResponse({ success: false, error: (err && err.message) || 'Flow automation failed' });
+      }
+    })();
+    return true;
+  }
+
+  if (message.action === 'syncFlowSettings') {
+    const projectUrl = typeof message.projectUrl === 'string' ? message.projectUrl.trim() : '';
+    if (!extractFlowProjectId(projectUrl)) {
+      sendResponse({ success: false, skipped: true });
+      return false;
+    }
+    const mode = typeof message.mode === 'string' ? message.mode : 'Image';
+    const model = typeof message.model === 'string' ? message.model : 'Nano Banana 2.1';
+    const aspect = typeof message.aspect === 'string' ? message.aspect : '16:9';
+    const thinking = typeof message.thinking === 'string' ? message.thinking : 'High';
+    const count = Math.min(4, Math.max(1, Number(message.count) || 4));
+    const keepOpen = Boolean(message.keepOpen);
+
+    (async () => {
+      try {
+        const found = await findOrCreateFlowTab(projectUrl, { createIfMissing: false });
+        const match = found && found.tab;
+        if (!match || !match.id || match.discarded) {
+          sendResponse({ success: false, skipped: true });
+          return;
+        }
+        chrome.scripting.executeScript({
+          target: { tabId: match.id },
+          world: 'MAIN',
+          function: applyFlowSettingsOnPage,
+          args: [{ mode, model, aspect, thinking, count, keepOpen }]
+        }, (results) => {
+          if (chrome.runtime.lastError) {
+            sendResponse({ success: false, error: chrome.runtime.lastError.message });
+            return;
+          }
+          const payload = results && results[0] && results[0].result;
+          sendResponse(payload || { success: true });
+        });
+      } catch (_e) {
+        sendResponse({ success: false });
+      }
+    })();
+    return true;
+  }
+
+  if (message.action === 'syncFlowProject') {
+    const projectUrl = typeof message.projectUrl === 'string' ? message.projectUrl.trim() : '';
+    if (!extractFlowProjectId(projectUrl)) {
+      sendResponse({ success: false, error: 'Invalid Flow Project URL.' });
+      return false;
+    }
+    const preferredWindowId = typeof message.windowId === 'number' ? message.windowId : null;
+
+    (async () => {
+      try {
+        const flowTab = await ensureFlowTabReady(projectUrl, preferredWindowId, 25000);
+        chrome.scripting.executeScript({
+          target: { tabId: flowTab.id },
+          world: 'MAIN',
+          function: scrapeFlowProjectBatches
+        }, (results) => {
+          if (chrome.runtime.lastError) {
+            sendResponse({ success: false, error: chrome.runtime.lastError.message });
+            return;
+          }
+          const payload = results && results[0] && results[0].result;
+          if (payload && payload.success) {
+            sendResponse({ success: true, batches: payload.batches || [] });
+          } else {
+            sendResponse({ success: false, error: (payload && payload.error) || 'Failed to sync Flow project' });
           }
         });
+      } catch (err) {
+        sendResponse({ success: false, error: (err && err.message) || 'Flow project sync error' });
       }
-    } else {
-      const cellSelector = '[data-t="search-result-cell"], div[data-testid="search-result-cell"], .search-result-cell, main [data-t="asset-card"], main article';
-      let cells = Array.from(document.querySelectorAll(cellSelector)).filter((c) => !isChromeUiNode(c));
+    })();
+    return true;
+  }
 
-      if (cells.length === 0) {
-        cells = Array.from(document.querySelectorAll('main a[href*="/images/"], main a[href*="/video/"], main a[href*="/templates/"], main a[href*="/3d-assets/"]'))
-          .filter((a) => !isChromeUiNode(a));
-      }
+  if (message.action === 'deleteFlowBatch') {
+    const projectUrl = typeof message.projectUrl === 'string' ? message.projectUrl.trim() : '';
+    const prompt = typeof message.prompt === 'string' ? message.prompt : '';
+    const matchIndex = typeof message.matchIndex === 'number' ? message.matchIndex : -1;
+    if (!extractFlowProjectId(projectUrl)) {
+      sendResponse({ success: false, error: 'Invalid Flow Project URL.' });
+      return false;
+    }
 
-      cells.forEach((cell) => {
-        const anchor = cell.tagName === 'A' ? cell : cell.querySelector('a[href*="/images/"], a[href*="/video/"], a[href*="/templates/"], a[href*="/3d-assets/"], a[href]');
-        if (!anchor || !anchor.href || anchor.href === window.location.href) return;
-        const img = cell.querySelector('img');
-        const thumbUrl = pickThumb(cell);
-        if (!thumbUrl) return;
+    (async () => {
+      try {
+        const found = await findOrCreateFlowTab(projectUrl, { createIfMissing: false });
+        const flowTab = found && found.tab;
+        if (!flowTab || !flowTab.id) {
+          sendResponse({ success: false, error: 'Flow project tab not open' });
+          return;
+        }
 
-        const rawTitle = (cell.querySelector('meta[itemprop="name"]') && cell.querySelector('meta[itemprop="name"]').getAttribute('content')) ||
-          (img && img.getAttribute('alt')) ||
-          (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
-          (cell.innerText || '');
-        const collapsed = rawTitle.replace(/\s+/g, ' ').trim();
-        const cleanTerm = collapsed.length > 90 ? collapsed.slice(0, 90).trim() : collapsed;
-        if (!cleanTerm || cleanTerm.length < 3 || isNavNoise(cleanTerm)) return;
-        const url = anchor.href;
-        upsertTrend({
-          term: cleanTerm,
-          results: '',
-          demand: sortLabel,
-          growth: '',
-          url,
-          platform: 'adobe_stock',
-          asset_type: inferType(url, cleanTerm, assetType),
-          thumb_url: thumbUrl
+        const prep = await new Promise((resolve, reject) => {
+          chrome.scripting.executeScript({
+            target: { tabId: flowTab.id },
+            world: 'MAIN',
+            function: prepareDeleteFlowBatch,
+            args: [{ prompt, matchIndex }]
+          }, (results) => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+              return;
+            }
+            resolve(results && results[0] ? results[0].result : null);
+          });
         });
-      });
-    }
-  };
 
-  await sleep(650);
-  if (isBlocked()) {
-    return { items: [], blocked: isBlocked() };
-  }
+        if (!prep || !prep.success || !prep.rect) {
+          sendResponse({ success: false, error: (prep && prep.error) || 'Batch not found in Flow' });
+          return;
+        }
 
-  collectIntoAccumulator();
-  const deadline = Date.now() + (maxItems > 25 ? 20000 : 8000);
-  let noNewAtBottom = 0;
-
-  while (accumulated.size < maxItems && Date.now() < deadline) {
-    const prevSize = accumulated.size;
-    const step = 480 + Math.floor(Math.random() * 180);
-    window.scrollBy({ top: step, behavior: 'smooth' });
-    await sleep(600 + Math.floor(Math.random() * 200));
-
-    if (isBlocked()) {
-      return { items: [], blocked: isBlocked() };
-    }
-
-    collectIntoAccumulator();
-
-    const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 40);
-    if (accumulated.size === prevSize && atBottom) {
-      noNewAtBottom++;
-      if (noNewAtBottom === 1) {
-        window.scrollBy(0, -140);
-        await sleep(220);
-        window.scrollBy(0, 220);
-        await sleep(450);
-        collectIntoAccumulator();
+        const dbg = await withFlowDebugger(flowTab.id, ({ clickAt }) => clickAt(prep.rect));
+        if (!dbg.attached) {
+          sendResponse({ success: false, error: chrome.debugger ? 'Failed to attach debugger to Flow tab' : 'Debugger API unavailable' });
+          return;
+        }
+        sendResponse({ success: true });
+      } catch (err) {
+        sendResponse({ success: false, error: (err && err.message) || 'Failed to delete Flow batch' });
       }
-      if (noNewAtBottom >= 2) break;
-    } else {
-      noNewAtBottom = 0;
-    }
+    })();
+    return true;
   }
 
-  return { items: Array.from(accumulated.values()).slice(0, maxItems), blocked: null };
-}
+  return false;
+});
 
 function scrapeImagesFromPage() {
   const images = [];
@@ -848,3 +964,4 @@ function scrapeImagesFromPage() {
 
   return images;
 }
+

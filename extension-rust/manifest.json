@@ -10,7 +10,9 @@
     "scripting",
     "contextMenus",
     "tabGroups",
-    "nativeMessaging"
+    "nativeMessaging",
+    "debugger",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "<all_urls>",

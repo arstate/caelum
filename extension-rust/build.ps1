@@ -52,6 +52,7 @@ $Html = [regex]::Replace($Html, '\s+integrity="[^"]*"', '')
 
 Copy-Item "manifest.json" "dist\manifest.json" -Force
 Copy-Item "chrome_bridge.js" "dist\chrome_bridge.js" -Force
+Copy-Item "effort_slider.js" "dist\effort_slider.js" -Force
 Copy-Item "styles.css" "dist\styles.css" -Force
 Copy-Item "background.js" "dist\background.js" -Force
 Copy-Item "content.js" "dist\content.js" -Force

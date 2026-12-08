@@ -1,3 +1,4 @@
+pub mod flow_tab;
 pub mod header_tabs;
 pub mod history_tab;
 pub mod magic_tab;

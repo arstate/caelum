@@ -2,7 +2,25 @@
   'use strict';
 
   let messageCallback = null;
+  let storageSyncCallback = null;
   const pendingMessages = [];
+
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local' || !changes) return;
+      const delta = {};
+      Object.keys(changes).forEach((k) => {
+        delta[k] = changes[k].newValue;
+      });
+      if (storageSyncCallback) {
+        try {
+          storageSyncCallback(JSON.stringify(delta));
+        } catch (err) {
+          console.error('[extBridge] storageSync callback error:', err);
+        }
+      }
+    });
+  }
 
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -42,6 +60,10 @@
           }
         });
       });
+    },
+
+    onStorageSync: function (cb) {
+      storageSyncCallback = cb;
     },
 
     fetchImageBase64: function (url) {
@@ -88,6 +110,7 @@
             limit: Number(opts.limit) || 25,
             keyword: typeof opts.keyword === 'string' ? opts.keyword.trim() : '',
             keepOpen: Boolean(opts.keepOpen),
+            background: Boolean(opts.background),
             windowId: typeof windowId === 'number' ? windowId : null
           }, (res) => {
             if (chrome.runtime.lastError) {
@@ -346,6 +369,171 @@
             return;
           }
           resolve(JSON.stringify(res || { success: true }));
+        });
+      });
+    },
+
+    generateFlowImage: function (payloadJson) {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        let payload = {};
+        try {
+          payload = JSON.parse(payloadJson || '{}');
+        } catch (_e) {
+          reject('Invalid Flow payload JSON');
+          return;
+        }
+        const dispatch = (windowId) => {
+          chrome.runtime.sendMessage({
+            action: 'generateFlowImage',
+            projectUrl: payload.projectUrl || '',
+            prompt: payload.prompt || '',
+            negativePrompt: payload.negativePrompt || '',
+            mode: payload.mode || 'Image',
+            model: payload.model || 'Nano Banana 2.1',
+            aspect: payload.aspect || '16:9',
+            thinking: payload.thinking || 'High',
+            count: Number(payload.count) || 4,
+            refImage: payload.refImage || '',
+            windowId: typeof windowId === 'number' ? windowId : null
+          }, (res) => {
+            if (chrome.runtime.lastError) {
+              reject(chrome.runtime.lastError.message);
+              return;
+            }
+            if (res && res.success) {
+              resolve(JSON.stringify(res));
+            } else {
+              reject((res && res.error) || 'Flow generation failed');
+            }
+          });
+        };
+        if (chrome.windows && chrome.windows.getCurrent) {
+          chrome.windows.getCurrent((win) => {
+            if (chrome.runtime.lastError) {
+              dispatch(null);
+              return;
+            }
+            dispatch(win && typeof win.id === 'number' ? win.id : null);
+          });
+        } else {
+          dispatch(null);
+        }
+      });
+    },
+
+    syncFlowSettings: function (payloadJson) {
+      return new Promise((resolve) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          resolve(false);
+          return;
+        }
+        let payload = {};
+        try {
+          payload = JSON.parse(payloadJson || '{}');
+        } catch (_e) {
+          resolve(false);
+          return;
+        }
+        chrome.runtime.sendMessage({
+          action: 'syncFlowSettings',
+          projectUrl: payload.projectUrl || '',
+          mode: payload.mode || 'Image',
+          model: payload.model || 'Nano Banana 2.1',
+          aspect: payload.aspect || '16:9',
+          thinking: payload.thinking || 'High',
+          count: Number(payload.count) || 4,
+          keepOpen: Boolean(payload.keepOpen)
+        }, (res) => {
+          if (chrome.runtime.lastError) {
+            resolve(false);
+            return;
+          }
+          resolve(Boolean(res && res.success));
+        });
+      });
+    },
+
+    syncFlowProject: function (projectUrl) {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        const dispatch = (windowId) => {
+          chrome.runtime.sendMessage({
+            action: 'syncFlowProject',
+            projectUrl: projectUrl || '',
+            windowId
+          }, (res) => {
+            if (chrome.runtime.lastError) {
+              reject(chrome.runtime.lastError.message);
+              return;
+            }
+            if (res && res.success) {
+              resolve(JSON.stringify(res));
+            } else {
+              reject((res && res.error) || 'Flow project sync failed');
+            }
+          });
+        };
+        if (chrome.windows && chrome.windows.getCurrent) {
+          chrome.windows.getCurrent((win) => {
+            dispatch(!chrome.runtime.lastError && win && typeof win.id === 'number' ? win.id : null);
+          });
+        } else {
+          dispatch(null);
+        }
+      });
+    },
+
+    deleteFlowBatch: function (payloadJson) {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        let payload = {};
+        try {
+          payload = JSON.parse(payloadJson || '{}');
+        } catch (_e) {
+          reject('Invalid delete payload');
+          return;
+        }
+        chrome.runtime.sendMessage({
+          action: 'deleteFlowBatch',
+          projectUrl: payload.projectUrl || '',
+          prompt: payload.prompt || '',
+          matchIndex: typeof payload.matchIndex === 'number' ? payload.matchIndex : -1
+        }, (res) => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError.message);
+            return;
+          }
+          if (res && res.success) {
+            resolve(JSON.stringify(res));
+          } else {
+            reject((res && res.error) || 'Flow delete failed');
+          }
+        });
+      });
+    },
+
+    openExternalUrl: function (url) {
+      return new Promise((resolve, reject) => {
+        if (typeof chrome === 'undefined' || !chrome.runtime) {
+          reject('Chrome runtime unavailable');
+          return;
+        }
+        chrome.runtime.sendMessage({ action: 'openExternalUrl', url: url || '' }, (res) => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError.message);
+            return;
+          }
+          resolve(Boolean(res && res.success));
         });
       });
     }

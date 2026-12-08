@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::state::{ActiveTab, AppState};
+use crate::state::{is_valid_flow_project_url, ActiveTab, AppState};
 
 #[component]
 pub fn TopNavbar(state: AppState) -> impl IntoView {
@@ -33,6 +33,25 @@ pub fn TopNavbar(state: AppState) -> impl IntoView {
             </div>
 
             <div class="header-actions">
+                <Show when=move || tab.get() == ActiveTab::Flow>
+                    {move || {
+                        let linked = is_valid_flow_project_url(&state.flow_project_url.get());
+                        view! {
+                            <button
+                                type="button"
+                                class=if linked { "flow-link-pill linked" } else { "flow-link-pill unlinked" }
+                                title="Configure Google Flow Project URL"
+                                on:click=move |_| {
+                                    state.flow_url_drawer_open.update(|v| *v = !*v);
+                                }
+                            >
+                                <span class="flow-link-dot"></span>
+                                <span>{if linked { "Linked" } else { "Unlinked" }}</span>
+                            </button>
+                        }
+                    }}
+                </Show>
+
                 <button
                     type="button"
                     role="tab"
@@ -105,6 +124,21 @@ pub fn BottomDock(state: AppState) -> impl IntoView {
                         <path d="M22 5h-4"></path>
                     </svg>
                     <span class="dock-label-wrap"><span class="dock-label">"Magic"</span></span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    aria-label="Flow"
+                    title="Flow"
+                    aria-selected=move || if tab.get() == ActiveTab::Flow { "true" } else { "false" }
+                    class=move || if tab.get() == ActiveTab::Flow { "dock-item active" } else { "dock-item" }
+                    on:click=move |_| tab.set(ActiveTab::Flow)
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+                    </svg>
+                    <span class="dock-label-wrap"><span class="dock-label">"Flow"</span></span>
                 </button>
 
                 <button

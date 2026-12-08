@@ -10,7 +10,8 @@ mod image_utils;
 mod prompt_engine;
 mod state;
 
-use bridge::{register_ext_message_listener, storage_get};
+use bridge::{register_ext_message_listener, register_storage_sync_listener, storage_get};
+use components::flow_tab::FlowTab;
 use components::header_tabs::{BottomDock, TopNavbar};
 use components::history_tab::HistoryTab;
 use components::magic_tab::MagicTab;
@@ -18,7 +19,8 @@ use components::settings_tab::SettingsTab;
 use components::studio_tab::StudioTab;
 use components::trends_tab::TrendsTab;
 use state::{
-    ActiveTab, AppState, PersistedHistoryPayload, PersistedSettings, HISTORY_STORAGE_KEY,
+    ActiveTab, AppState, FlowBatch, HistoryEntry, PersistedHistoryPayload, PersistedSettings,
+    FLOW_BATCHES_KEY, FLOW_PROJECT_URL_KEY, HISTORY_STORAGE_KEY,
 };
 
 #[derive(Deserialize)]
@@ -45,6 +47,8 @@ fn App() -> impl IntoView {
                 "min_image_size",
                 "animated_bg",
                 HISTORY_STORAGE_KEY,
+                FLOW_PROJECT_URL_KEY,
+                FLOW_BATCHES_KEY,
                 "pendingMagicKeyword",
                 "pendingContextScrape",
             ];
@@ -59,6 +63,14 @@ fn App() -> impl IntoView {
                     }
                 }
                 if let Ok(val) = serde_json::from_str::<serde_json::Value>(&json_str) {
+                    if let Some(flow_url) = val.get(FLOW_PROJECT_URL_KEY).and_then(|v| v.as_str()) {
+                        state.flow_project_url.set(flow_url.to_string());
+                    }
+                    if let Some(raw_batches) = val.get(FLOW_BATCHES_KEY) {
+                        if let Ok(batches) = serde_json::from_value::<Vec<FlowBatch>>(raw_batches.clone()) {
+                            state.flow_batches.set(batches);
+                        }
+                    }
                     if let Some(kw) = val.get("pendingMagicKeyword").and_then(|v| v.as_str()) {
                         if !kw.trim().is_empty() {
                             state.magic_idea.set(kw.to_string());
@@ -78,18 +90,42 @@ fn App() -> impl IntoView {
             }
         });
 
+        register_storage_sync_listener(move |delta_json| {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&delta_json) {
+                if let Some(flow_url) = val.get(FLOW_PROJECT_URL_KEY).and_then(|v| v.as_str()) {
+                    if state.flow_project_url.try_get_untracked().as_deref() != Some(flow_url) {
+                        let _ = state.flow_project_url.try_set(flow_url.to_string());
+                    }
+                }
+                if let Some(raw_batches) = val.get(FLOW_BATCHES_KEY) {
+                    if let Ok(batches) = serde_json::from_value::<Vec<FlowBatch>>(raw_batches.clone()) {
+                        let _ = state.flow_batches.try_set(batches);
+                    }
+                }
+                if let Some(raw_hist) = val.get(HISTORY_STORAGE_KEY) {
+                    if let Ok(entries) = serde_json::from_value::<Vec<HistoryEntry>>(raw_hist.clone()) {
+                        let _ = state.history.try_set(entries);
+                    }
+                }
+                if let Some(anim) = val.get("animated_bg").and_then(|v| v.as_bool()) {
+                    let _ = state.animated_bg.try_set(anim);
+                    crate::bridge::set_velaris_bg_enabled(anim);
+                }
+            }
+        });
+
         register_ext_message_listener(move |raw| {
             if let Ok(msg) = serde_json::from_str::<ExtMessage>(&raw) {
                 match msg.action.as_str() {
                     "fillMagicPrompt" => {
                         if let Some(kw) = msg.keyword {
-                            state.magic_idea.set(kw);
-                            state.active_tab.set(ActiveTab::Magic);
+                            let _ = state.magic_idea.try_set(kw);
+                            let _ = state.active_tab.try_set(ActiveTab::Magic);
                             state.notify("Keyword loaded from Trends", false);
                         }
                     }
                     "contextMenuScrape" => {
-                        state.active_tab.set(ActiveTab::Studio);
+                        let _ = state.active_tab.try_set(ActiveTab::Studio);
                     }
                     _ => {}
                 }
@@ -111,6 +147,7 @@ fn App() -> impl IntoView {
                 {move || match state.active_tab.get() {
                     ActiveTab::Studio => view! { <StudioTab state=state /> }.into_any(),
                     ActiveTab::Magic => view! { <MagicTab state=state /> }.into_any(),
+                    ActiveTab::Flow => view! { <FlowTab state=state /> }.into_any(),
                     ActiveTab::Trends => view! { <TrendsTab state=state /> }.into_any(),
                     ActiveTab::History => view! { <HistoryTab state=state /> }.into_any(),
                     ActiveTab::Settings => view! { <SettingsTab state=state /> }.into_any(),

@@ -51,10 +51,13 @@ PY
 cp manifest.json dist/manifest.json
 cp chrome_bridge.js dist/chrome_bridge.js
 cp velaris_bg.js dist/velaris_bg.js
+cp effort_slider.js dist/effort_slider.js
 cp styles.css dist/styles.css
 rm -rf dist/styles
 cp -r styles dist/styles
 cp background.js dist/background.js
+cp bg_trends.js dist/bg_trends.js
+cp bg_flow.js dist/bg_flow.js
 cp content.js dist/content.js
 cp trends_injector.js dist/trends_injector.js
 rm -f dist/.trunk-lock

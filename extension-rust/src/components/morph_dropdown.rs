@@ -77,7 +77,7 @@ pub fn MorphDropdown(
                 .unwrap_or(160.0);
             let space_below = win_h - rect.bottom();
             let space_above = rect.top();
-            let _ = drop_up.try_set(space_below < menu_h + 16.0 && space_above > menu_h + 16.0);
+            let _ = drop_up.try_set(space_below < menu_h + 16.0 && space_above > space_below);
             // Expand toward whichever side has more horizontal room
             let space_left = rect.left();
             let space_right = (win_w - rect.right()).max(0.0);
@@ -161,8 +161,7 @@ pub fn MorphDropdown(
                                         role="option"
                                         aria-selected=move || if is_sel() { "true" } else { "false" }
                                         class=move || if is_sel() { "dropdown-option selected" } else { "dropdown-option" }
-                                        on:click=move |ev| {
-                                            ev.stop_propagation();
+                                        on:click=move |_ev| {
                                             let _ = is_open.try_set(false);
                                             on_change.run(opt_val.to_string());
                                         }

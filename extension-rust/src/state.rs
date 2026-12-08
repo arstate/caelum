@@ -7,12 +7,15 @@ pub const DEFAULT_OPENROUTER_KEY: &str = "";
 pub const DEFAULT_GEMINI_MODEL: &str = "gemini-2.0-flash";
 pub const DEFAULT_GROQ_MODEL: &str = "llama-3.2-90b-vision-preview";
 pub const HISTORY_STORAGE_KEY: &str = "caelum_prompt_history_v1";
+pub const FLOW_PROJECT_URL_KEY: &str = "flow_project_url";
+pub const FLOW_BATCHES_KEY: &str = "caelum_flow_batches_v1";
 pub const MAX_HISTORY_ENTRIES: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ActiveTab {
     Studio,
     Magic,
+    Flow,
     Trends,
     History,
     Settings,
@@ -24,9 +27,10 @@ impl ActiveTab {
         match self {
             ActiveTab::Studio => 0,
             ActiveTab::Magic => 1,
-            ActiveTab::Trends => 2,
-            ActiveTab::History => 3,
-            ActiveTab::Settings => 4,
+            ActiveTab::Flow => 2,
+            ActiveTab::Trends => 3,
+            ActiveTab::History => 4,
+            ActiveTab::Settings => 5,
         }
     }
 }
@@ -129,6 +133,29 @@ pub struct HistoryEntry {
     pub negative_prompt: String,
     pub source_label: String,
     pub tags: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FlowBatch {
+    pub id: String,
+    pub prompt: String,
+    pub negative_prompt: String,
+    pub model: String,
+    pub aspect: String,
+    pub thinking: String,
+    pub count: u8,
+    pub images: Vec<String>,
+    pub ref_thumb: Option<String>,
+}
+
+pub fn is_valid_flow_project_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    let Some(rest) = trimmed.strip_prefix("https://flow.google.com/project/") else {
+        return false;
+    };
+    let slug = rest.split(['?', '#', '/']).next().unwrap_or("");
+    !slug.is_empty() && slug.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,6 +263,20 @@ pub struct AppState {
     pub magic_style: RwSignal<String>,
     pub magic_results: RwSignal<Vec<PromptResult>>,
 
+    pub flow_project_url: RwSignal<String>,
+    pub flow_url_drawer_open: RwSignal<bool>,
+    pub flow_prompt: RwSignal<String>,
+    pub flow_negative: RwSignal<String>,
+    pub flow_ref_thumb: RwSignal<Option<String>>,
+    pub flow_mode: RwSignal<String>,
+    pub flow_model: RwSignal<String>,
+    pub flow_aspect: RwSignal<String>,
+    pub flow_thinking: RwSignal<String>,
+    pub flow_batch_count: RwSignal<u8>,
+    pub flow_batches: RwSignal<Vec<FlowBatch>>,
+    pub flow_busy: RwSignal<bool>,
+    pub flow_syncing: RwSignal<bool>,
+
     pub trends: RwSignal<Vec<TrendItem>>,
     pub trend_platform: RwSignal<String>,
     pub trend_region: RwSignal<String>,
@@ -285,6 +326,20 @@ impl AppState {
             magic_count: RwSignal::new(4),
             magic_style: RwSignal::new("Photorealistic Editorial".to_string()),
             magic_results: RwSignal::new(Vec::new()),
+
+            flow_project_url: RwSignal::new(String::new()),
+            flow_url_drawer_open: RwSignal::new(false),
+            flow_prompt: RwSignal::new(String::new()),
+            flow_negative: RwSignal::new(String::new()),
+            flow_ref_thumb: RwSignal::new(None),
+            flow_mode: RwSignal::new("Image".to_string()),
+            flow_model: RwSignal::new("Nano Banana 2.1".to_string()),
+            flow_aspect: RwSignal::new("16:9".to_string()),
+            flow_thinking: RwSignal::new("High".to_string()),
+            flow_batch_count: RwSignal::new(4),
+            flow_batches: RwSignal::new(Vec::new()),
+            flow_busy: RwSignal::new(false),
+            flow_syncing: RwSignal::new(false),
 
             trends: RwSignal::new(Vec::new()),
             trend_platform: RwSignal::new("adobe_stock".to_string()),
@@ -399,4 +454,22 @@ pub fn compact_history_for_storage(entries: &[HistoryEntry]) -> Vec<HistoryEntry
             e
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_valid_flow_project_url;
+
+    #[test]
+    fn flow_project_url_validation() {
+        assert!(is_valid_flow_project_url(
+            "https://flow.google.com/project/abc-123-XYZ"
+        ));
+        assert!(is_valid_flow_project_url(
+            "  https://flow.google.com/project/my-proj-1?hl=en  "
+        ));
+        assert!(!is_valid_flow_project_url("https://flow.google.com/project/"));
+        assert!(!is_valid_flow_project_url("https://example.com/project/123"));
+        assert!(!is_valid_flow_project_url("http://flow.google.com/project/123"));
+    }
 }

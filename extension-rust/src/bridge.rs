@@ -7,6 +7,9 @@ extern "C" {
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = scrapeImages)]
     fn js_scrape_images() -> Promise;
 
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = onStorageSync)]
+    fn js_on_storage_sync(cb: &Closure<dyn FnMut(String)>);
+
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = fetchImageBase64)]
     fn js_fetch_image_base64(url: &str) -> Promise;
 
@@ -49,12 +52,55 @@ extern "C" {
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = openExtensionsPage)]
     fn js_open_extensions_page() -> Promise;
 
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = generateFlowImage)]
+    fn js_generate_flow_image(payload_json: &str) -> Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = syncFlowSettings)]
+    fn js_sync_flow_settings(payload_json: &str) -> Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = syncFlowProject)]
+    fn js_sync_flow_project(project_url: &str) -> Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = deleteFlowBatch)]
+    fn js_delete_flow_batch(payload_json: &str) -> Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = openExternalUrl)]
+    fn js_open_external_url(url: &str) -> Promise;
+
     #[wasm_bindgen(js_name = __setVelarisBgEnabled)]
     fn js_set_velaris_bg_enabled(enabled: bool);
+
+    #[wasm_bindgen(js_namespace = ["window", "__caelumEffortSlider"], js_name = mount)]
+    fn js_mount_effort_slider(
+        container: &web_sys::HtmlElement,
+        initial_level: &str,
+        on_change: &Closure<dyn FnMut(String)>,
+    );
+
+    #[wasm_bindgen(js_namespace = ["window", "__caelumEffortSlider"], js_name = setLevel)]
+    fn js_set_effort_slider_level(container: &web_sys::HtmlElement, level: &str);
 }
 
 pub fn set_velaris_bg_enabled(enabled: bool) {
     js_set_velaris_bg_enabled(enabled);
+}
+
+pub fn mount_effort_slider<F>(
+    container: &web_sys::HtmlElement,
+    initial_level: &str,
+    mut on_change: F,
+) where
+    F: FnMut(String) + 'static,
+{
+    let cb = Closure::wrap(Box::new(move |lvl: String| {
+        on_change(lvl);
+    }) as Box<dyn FnMut(String)>);
+    js_mount_effort_slider(container, initial_level, &cb);
+    cb.forget();
+}
+
+pub fn set_effort_slider_level(container: &web_sys::HtmlElement, level: &str) {
+    js_set_effort_slider_level(container, level);
 }
 
 fn err_str(e: JsValue) -> String {
@@ -66,6 +112,17 @@ fn err_str(e: JsValue) -> String {
 pub async fn scrape_images() -> Result<String, String> {
     let val = JsFuture::from(js_scrape_images()).await.map_err(err_str)?;
     val.as_string().ok_or_else(|| "Invalid scrapeImages response".to_string())
+}
+
+pub fn register_storage_sync_listener<F>(mut handler: F)
+where
+    F: FnMut(String) + 'static,
+{
+    let cb = Closure::wrap(Box::new(move |delta: String| {
+        handler(delta);
+    }) as Box<dyn FnMut(String)>);
+    js_on_storage_sync(&cb);
+    cb.forget();
 }
 
 pub async fn fetch_image_base64(url: &str) -> Result<String, String> {
@@ -146,4 +203,42 @@ pub async fn apply_native_update(download_url: &str) -> Result<String, String> {
 pub async fn open_extensions_page() -> Result<String, String> {
     let val = JsFuture::from(js_open_extensions_page()).await.map_err(err_str)?;
     val.as_string().ok_or_else(|| "Invalid openExtensionsPage response".to_string())
+}
+
+pub async fn generate_flow_image(payload_json: &str) -> Result<String, String> {
+    let val = JsFuture::from(js_generate_flow_image(payload_json))
+        .await
+        .map_err(err_str)?;
+    val.as_string()
+        .ok_or_else(|| "Invalid generateFlowImage response".to_string())
+}
+
+pub async fn sync_flow_settings(payload_json: &str) -> bool {
+    match JsFuture::from(js_sync_flow_settings(payload_json)).await {
+        Ok(val) => val.as_bool().unwrap_or(false),
+        Err(_) => false,
+    }
+}
+
+pub async fn sync_flow_project(project_url: &str) -> Result<String, String> {
+    let val = JsFuture::from(js_sync_flow_project(project_url))
+        .await
+        .map_err(err_str)?;
+    val.as_string()
+        .ok_or_else(|| "Invalid syncFlowProject response".to_string())
+}
+
+pub async fn delete_flow_batch(payload_json: &str) -> Result<String, String> {
+    let val = JsFuture::from(js_delete_flow_batch(payload_json))
+        .await
+        .map_err(err_str)?;
+    val.as_string()
+        .ok_or_else(|| "Invalid deleteFlowBatch response".to_string())
+}
+
+pub async fn open_external_url(url: &str) -> Result<(), String> {
+    let _ = JsFuture::from(js_open_external_url(url))
+        .await
+        .map_err(err_str)?;
+    Ok(())
 }
