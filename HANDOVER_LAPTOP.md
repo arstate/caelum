@@ -25,7 +25,18 @@
 
 ---
 
-## 2. Quick Setup on Laptop
+## 2. Quick Setup on Laptop / Mac
+
+### Option A — 1-Line Install / Update (macOS, no Rust needed)
+```bash
+curl -fsSL https://raw.githubusercontent.com/arstate/caelum/main/install-mac.sh | bash
+```
+Load `~/Caelum-Extension` in `chrome://extensions` (Developer mode -> Load unpacked), copy the 32-char Extension ID, then enable 1-click auto-updates:
+```bash
+bash ~/Caelum-Extension/updater/install-updater.sh <EXTENSION_ID>
+```
+
+### Option B — Build from Source (macOS / Linux)
 
 ```bash
 git clone https://github.com/arstate/caelum.git
