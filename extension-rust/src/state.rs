@@ -13,6 +13,7 @@ pub const MAX_HISTORY_ENTRIES: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ActiveTab {
+    Nodes,
     Studio,
     Magic,
     Flow,
@@ -25,12 +26,13 @@ impl ActiveTab {
     #[allow(dead_code)]
     pub fn index(self) -> usize {
         match self {
-            ActiveTab::Studio => 0,
-            ActiveTab::Magic => 1,
-            ActiveTab::Flow => 2,
-            ActiveTab::Trends => 3,
-            ActiveTab::History => 4,
-            ActiveTab::Settings => 5,
+            ActiveTab::Nodes => 0,
+            ActiveTab::Studio => 1,
+            ActiveTab::Magic => 2,
+            ActiveTab::Flow => 3,
+            ActiveTab::Trends => 4,
+            ActiveTab::History => 5,
+            ActiveTab::Settings => 6,
         }
     }
 }
@@ -291,6 +293,10 @@ pub struct AppState {
     pub native_missing: RwSignal<bool>,
     pub toast: RwSignal<Option<(String, bool)>>,
     pub toast_seq: RwSignal<u64>,
+    pub last_desktop_tab: RwSignal<ActiveTab>,
+    pub nodes_run_seq: RwSignal<u64>,
+    pub nodes_running: RwSignal<bool>,
+    pub nodes_drawer: RwSignal<Option<String>>,
 }
 
 impl AppState {
@@ -355,6 +361,10 @@ impl AppState {
             native_missing: RwSignal::new(false),
             toast: RwSignal::new(None),
             toast_seq: RwSignal::new(0),
+            last_desktop_tab: RwSignal::new(ActiveTab::Studio),
+            nodes_run_seq: RwSignal::new(0),
+            nodes_running: RwSignal::new(false),
+            nodes_drawer: RwSignal::new(None),
         }
     }
 

@@ -139,6 +139,27 @@
   line-height: 1;
 }
 
+@media (max-width: 390px) {
+  .dock-bar {
+    gap: 4px;
+    padding: 5px;
+  }
+
+  .dock-item {
+    min-width: 34px;
+    padding: 0 8px;
+  }
+
+  .dock-item.active {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .dock-label {
+    font-size: 12px;
+  }
+}
+
 @media (min-width: 620px) {
   .tab-panel {
     gap: 12px;

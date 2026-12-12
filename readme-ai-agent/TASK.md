@@ -25,4 +25,8 @@
 - [x] Hapus semua file & folder versi lama (root hanya berisi `AGENTS.md`, `extension-rust/`, `readme-ai-agent/`)
 - [x] Fix seluruh temuan `critic-challenger` (UTF-8 safe parser, `429` retry backoff, cold-start message buffer, layout 320px, zero `.unwrap()` di form)
 - [x] Compile via `trunk build --release` + `build.sh` + `cargo test` (0 errors)
+## Milestone 6 — Desktop Fullscreen & Monochrome Nodes Mode (Selesai)
+- [x] Restorasi tombol Fullscreen / Side Panel di `TopNavbar` (`header_tabs.rs`) + 2-pane `.desktop-split` & `.desktop-settings-shell` (`07-desktop-fullscreen.css`)
+- [x] Implementasi Monochrome Nodes Mode (`src/nodes/*`, `08-nodes-canvas.css`): 16 `NodeKind`, Kahn DAG runner, SVG Bezier/Palma wires (`active_edges_reactive`), `AddNodePopover`, `FullCatalogModal`, `WireDropQuickAdd`, `SavedFlowsDrawer`, `PipelineHistoryDrawer`, `ShareExportModal`, `NodesSettingsModal` (6 tab parity)
+- [x] Perbaikan scraping (`bg_trends.js`, `background.js`), `Auto-Frame` (`spawn_images_in_frame`), `FrameGroup` drag + `Tidy`, & `"downloads"` permission
 - [ ] Load unpacked `extension-rust/dist/` di Chrome browser user

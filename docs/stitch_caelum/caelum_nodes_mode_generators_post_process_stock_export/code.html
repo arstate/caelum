@@ -1,0 +1,523 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caelum — Nodes Mode (Generators, Post-Process &amp; Stock Export)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #141414;
+      color: #F4F4F5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .dot-grid-canvas {
+      background-color: #141414;
+      background-image: radial-gradient(#262626 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+    .surface-toolbar {
+      background-color: #1A1A1C;
+      border: 1px solid #2A2A2D;
+    }
+    .surface-panel {
+      background-color: #1A1A1C;
+      border: 1px solid #2D2D31;
+      border-radius: 14px;
+    }
+    .surface-node {
+      background-color: #1E1E20;
+      border: 1px solid #2E2E32;
+      border-radius: 14px;
+    }
+    .surface-node-selected {
+      background-color: #1E1E20;
+      border: 1.5px solid #3B82F6;
+      border-radius: 14px;
+    }
+    .port-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #252528;
+      border: 1px solid #3D3D42;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #A1A1AA;
+    }
+    .port-circle-active {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #252528;
+      border: 1.5px solid #3B82F6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #F4F4F5;
+    }
+  </style>
+</head>
+<body class="h-[1024px] w-screen flex flex-col select-none" data-stitch-vh="h-[1024px]===h-screen">
+
+  <!-- 1. UNIFIED TOP APPLICATION BAR (56px) -->
+  <header class="h-[56px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] bg-[#0A0809] flex items-center justify-between gap-4 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center overflow-hidden shrink-0">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNhdENsb3NlR3JhZCIgeDE9IjEwJSIgeTE9IjEwJSIgeDI9IjkwJSIgeTI9IjkwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRkI4NzgiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjRkY3QTFBIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRjAwNTUiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgoKICAgIDxtYXNrIGlkPSJjYXRDbG9zZUV5ZXMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0id2hpdGUiIC8+CiAgICAgIDwhLS0gQmlnIExlZnQgRXllIChPcGVuKSAtLT4KICAgICAgPGVsbGlwc2UgY3g9IjE2NCIgY3k9IjMwNCIgcng9IjQ0IiByeT0iNTAiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8IS0tIEJpZyBSaWdodCBFeWUgKEhhcHB5IFdpbmspIC0tPgogICAgICA8cGF0aCBkPSJNIDI5MiAzMTYgUSAzNDYgMjU0IDQwMCAzMTYiCiAgICAgICAgICAgIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICAgIDwvbWFzaz4KICA8L2RlZnM+CgogIDwhLS0gQ2xvc2UtdXAgTWluaW1hbCBDYXQgRWFycyArIEV5ZXMgU2lsaG91ZXR0ZSAtLT4KICA8cGF0aCBkPSIKICAgIE0gMjggMjkyCiAgICBDIDIwIDIwMiwgMzAgNzgsIDY2IDU2CiAgICBDIDEwMCAzNiwgMTUyIDk0LCAxOTIgMTM4CiAgICBDIDIzNCAxMjYsIDI3OCAxMjYsIDMyMCAxMzgKICAgIEMgMzYwIDk0LCA0MTIgMzYsIDQ0NiA1NgogICAgQyA0ODIgNzgsIDQ5MiAyMDIsIDQ4NCAyOTIKICAgIEMgNDkyIDM2OCwgNDY0IDQzMiwgMzk2IDQ1MAogICAgQyAzNDAgNDY0LCAxNzIgNDY0LCAxMTYgNDUwCiAgICBDIDQ4IDQzMiwgMjAgMzY4LCAyOCAyOTIKICAgIFoiCiAgICBmaWxsPSJ1cmwoI2NhdENsb3NlR3JhZCkiCiAgICBtYXNrPSJ1cmwoI2NhdENsb3NlRXllcykiIC8+CgogIDwhLS0gQm9sZCBDcmlzcCBDYXRjaGxpZ2h0IG9uIE9wZW4gRXllIC0tPgogIDxjaXJjbGUgY3g9IjE0OCIgY3k9IjI4MiIgcj0iMTUiIGZpbGw9IiNFRkY4RkYiIC8+Cjwvc3ZnPgo=" alt="Caelum Logo" class="w-6 h-6 object-contain">
+      </div>
+      <span class="text-[16px] font-semibold tracking-tight text-[#EFF8FF]">Caelum</span>
+      <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-mono text-[#9E969A] tabular-nums">v2.2</span>
+    </div>
+
+    <nav aria-label="Workspace Mode" class="hidden md:flex items-center p-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] gap-1">
+      <button type="button" class="px-4 py-1 rounded-full bg-[#FF7A1A] text-[#0A0809] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="network" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+        <span>Nodes</span>
+      </button>
+      <button type="button" class="px-4 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="aperture" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Studio Mode</span>
+      </button>
+    </nav>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="zap" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="1.75"></i>
+        <span>Run</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="workflow" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Flows</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="history" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Runs</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="share-2" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Share</span>
+      </button>
+      <button type="button" title="Collapse to Side Panel" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="panel-right-close" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Side Panel</span>
+      </button>
+      <button type="button" title="Settings" class="w-8 h-8 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. INFINITE DOT-GRID WORKSPACE -->
+  <main class="relative flex-1 w-full dot-grid-canvas overflow-hidden">
+
+    <!-- LEFT FLOATING VERTICAL TOOL RAIL -->
+    <aside aria-label="Canvas Tools" class="absolute left-4 top-1/2 -translate-y-1/2 w-[44px] py-2 surface-toolbar rounded-full flex flex-col items-center gap-1.5 z-30">
+      <button type="button" title="Add Node (N)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="plus" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Select (V)" class="w-8 h-8 rounded-full bg-[#F4F4F5] text-[#141414] flex items-center justify-center">
+        <i data-lucide="mouse-pointer-2" class="w-4 h-4" stroke-width="1.75"></i>
+      </button>
+      <button type="button" title="Pan (H)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="hand" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Cut Wire (X)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="scissors" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Frame (F)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="frame" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Comment (C)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="message-square" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <div class="w-5 h-px bg-[#2A2A2D] my-0.5"></div>
+      <button type="button" title="Undo" class="w-8 h-8 rounded-full text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="undo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Redo" class="w-8 h-8 rounded-full text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="redo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Canvas Settings" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+    </aside>
+
+    <!-- 3. BEZIER WIRES LAYER -->
+    <svg class="absolute inset-0 w-full h-full pointer-events-none z-10">
+      <!-- Flow Image #1 (464, 176) -> Image Upscaler #1 (780, 110) -->
+      <path d="M 464 176 C 600 176, 640 110, 780 110" fill="none" stroke="#3B82F6" stroke-width="1.5"></path>
+      <!-- Flow Image #1 (464, 210) -> Image Variations #1 (484, 650) -->
+      <path d="M 464 210 C 476 210, 472 650, 484 650" fill="none" stroke="#8B5CF6" stroke-width="1.5" stroke-dasharray="4 4"></path>
+      <!-- Image Upscaler #1 (780, 140) -> Adobe Stock Metadata #1 (780, 340) -->
+      <path d="M 1256 110 C 1272 110, 1272 340, 1256 340" fill="none" stroke="#FB7185" stroke-width="1.5"></path>
+      <!-- Adobe Stock Metadata #1 -> Flow Queue & Auto-Download #1 -->
+      <path d="M 780 410 C 756 410, 756 668, 780 668" fill="none" stroke="#10B981" stroke-width="1.5"></path>
+    </svg>
+
+    <!-- 4. COLUMN 1: GOOGLE FLOW GENERATORS -->
+
+    <!-- A. Google Flow Image Generator #1 (SELECTED) -->
+    <section aria-label="Google Flow Image Generator" class="absolute left-[72px] top-[20px] w-[392px] surface-node-selected z-20">
+      <!-- Header -->
+      <div class="flex items-center justify-between px-3 py-2.5 border-b border-[#2A2A2E] gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <i data-lucide="image" class="w-3.5 h-3.5 text-[#60A5FA] shrink-0"></i>
+          <span class="text-[12px] font-semibold text-[#F4F4F5] whitespace-nowrap">Flow Image #1</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <span class="px-1.5 py-0.5 rounded bg-[#25252B] border border-[#34343B] text-[10px] font-medium text-[#E4E4E7] whitespace-nowrap">Nano Banana 2 ▾</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#25252B] text-[10px] font-mono text-[#D4D4D8]">4:5</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#25252B] text-[10px] font-mono text-[#D4D4D8]">2K</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#1E2538] text-[10px] font-mono text-[#60A5FA]">x4</span>
+          <button type="button" title="Generator Inspector" class="w-6 h-6 rounded bg-[#2C2C34] text-[#F4F4F5] flex items-center justify-center">
+            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2x2 Output Grid + Ref Strip -->
+      <div class="p-3 space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="relative h-[88px] rounded-[9px] overflow-hidden border border-[#34343B]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBb0eQAyNmJ97YnBpswJvc4Ls3z-gJipMfkMV9JE2MvvsLrXQZ6dc79HSlWhHDsVqAGaXSiqJU_it3JyS3Wh6Zdz7nSqoAl5tYRyeIk9xhw5nLM6zh9nczQg3eKg8bSOX_LKMDOzrtJ3AIXhbPNSncKl7Q7qzKUPtZGxkH8jy0mY01kAvxlPdS_OPk2-BvqvuR2HmXCPyu3yVACzvYY98f9DQ_ZJRRCxckZ6lLdh-JHH1uHgw" alt="Gen 1" class="w-full h-full object-cover">
+            <span class="absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded bg-[#141414]/85 text-[9px] font-mono text-[#F4F4F5]">#1</span>
+          </div>
+          <div class="relative h-[88px] rounded-[9px] overflow-hidden border border-[#34343B]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCiNK2t1YSOo62lDoc4_2KTh0dYXZxPSAl0vFVYnBm6PCDFIBp6GzOVpNIUxmzpgNZUt9MFjbOhBiUhFuqJQEgLBjE_GJiL8bYk-4pVEalhX22uNuDmpWtoOF76VsrEE2FKpl4j7xrfVjKyBXoFMEcKqwvmzP3eMx1JbbKksHeCz42n-uY-KBSUHgOsOsRi67x4o_9qZUzvb0fzAmsS65MR5-tD60VFVpyo80au2095T80pnNr_lg" alt="Gen 2" class="w-full h-full object-cover">
+            <span class="absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded bg-[#141414]/85 text-[9px] font-mono text-[#F4F4F5]">#2</span>
+          </div>
+          <div class="relative h-[88px] rounded-[9px] overflow-hidden border border-[#34343B]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCOhOB47uy06c9CaJkwSc4WjvXCnxxQhnT7c91cIcusSWc7_GsFpfFprJaw3zclPWIBXneRD6FPdrBx0hbKURttUkouQKAuVvzZ5F31S_Ev3t9e2b8Ib96PZmhyvpU3ujoTLhNDL1D_9Hn4qE5eTrCaKyr9VA5PTXmcq5-0k2e1-HpxgNUCjWbFV_2QqdQSvIe5VXf_bTtyUzb7ElZLhaM426in6EgZBQ2yZnT2QofmN0-HngdQtNTxYp4" alt="Gen 3" class="w-full h-full object-cover">
+            <span class="absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded bg-[#141414]/85 text-[9px] font-mono text-[#F4F4F5]">#3</span>
+          </div>
+          <div class="relative h-[88px] rounded-[9px] overflow-hidden border border-[#34343B]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0p5Qj6TK-I4RmXpfLr4sdpbU3Z4tnaf2tQ5ODwPytRFdZZ1JHI3EbURQsgCNYGH_BYDJOm8B79mAXRo9avJRTStIbLtP11fAWeD4wNrcuBigz1xovlRHviE-5WaVEf7ALjP03JWawq7Xh6vfsiUuKnWjmUyxxb2attKP2q1osJJEalG7haIboit_Ah4Sml-ykZTmrCDbGMEpmTF2Osf_ok_17hbVLACD3FGJMbEk_sHzdvEnDSrIs" alt="Gen 4" class="w-full h-full object-cover">
+            <span class="absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded bg-[#141414]/85 text-[9px] font-mono text-[#F4F4F5]">#4</span>
+          </div>
+        </div>
+
+        <!-- Multi-Ref Strip + Inline Prompt -->
+        <div class="flex items-center gap-2 pt-1">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBb0eQAyNmJ97YnBpswJvc4Ls3z-gJipMfkMV9JE2MvvsLrXQZ6dc79HSlWhHDsVqAGaXSiqJU_it3JyS3Wh6Zdz7nSqoAl5tYRyeIk9xhw5nLM6zh9nczQg3eKg8bSOX_LKMDOzrtJ3AIXhbPNSncKl7Q7qzKUPtZGxkH8jy0mY01kAvxlPdS_OPk2-BvqvuR2HmXCPyu3yVACzvYY98f9DQ_ZJRRCxckZ6lLdh-JHH1uHgw" alt="Ref" class="w-8 h-8 rounded-[6px] object-cover border border-[#3B82F6]">
+          <div class="w-8 h-8 rounded-[6px] bg-[#25252A] border border-dashed border-[#3D3D44] flex items-center justify-center text-[#94949E] text-[10px]">+</div>
+          <div class="flex-1 px-2.5 py-1.5 rounded-[8px] bg-[#161618] border border-[#2C2C32] text-[10px] text-[#D4D4D8] truncate">
+            Macro editorial watch on travertine, 85mm f/1.8...
+          </div>
+          <button type="button" class="h-8 px-2.5 rounded-[8px] bg-[#FF7A1A] text-[#0A0809] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0">
+            <i data-lucide="play" class="w-3 h-3"></i>
+            <span>Run</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Left Ports -->
+      <div class="port-circle-active absolute -left-[11px] top-[72px]" title="Prompt Text"><span class="text-[9px] font-mono font-semibold text-[#60A5FA]">T</span></div>
+      <div class="port-circle-active absolute -left-[11px] top-[108px]" title="Style/Ref"><i data-lucide="image" class="w-3 h-3 text-[#60A5FA]"></i></div>
+      <div class="port-circle absolute -left-[11px] top-[144px]" title="Batch List"><i data-lucide="list" class="w-3 h-3"></i></div>
+      <!-- Right Output Ports -->
+      <div class="port-circle-active absolute -right-[11px] top-[144px]" title="Image Output"><i data-lucide="image" class="w-3 h-3 text-[#60A5FA]"></i></div>
+    </section>
+
+    <!-- B. Google Flow Video Generator #1 (Veo 3.1) -->
+    <section aria-label="Google Flow Video Generator" class="absolute left-[72px] top-[412px] w-[392px] surface-node z-20">
+      <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-[#2A2A2E]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="video" class="w-3.5 h-3.5 text-[#34D399]"></i>
+          <span class="text-[12px] font-semibold text-[#F4F4F5]">Google Flow Video #1</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded bg-[#152B23] text-[10px] font-semibold text-[#34D399]">Veo 3.1 ▾</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#25252B] text-[10px] font-mono text-[#D4D4D8]">16:9</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#25252B] text-[10px] font-mono text-[#D4D4D8]">10s</span>
+          <button type="button" id="sound-toggle" class="px-1.5 py-0.5 rounded bg-[#25252B] text-[10px] text-[#34D399] inline-flex items-center gap-1">
+            <i data-lucide="volume-2" class="w-3 h-3"></i>
+            <span>On</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3 space-y-2.5">
+        <div class="relative h-[168px] rounded-[10px] overflow-hidden border border-[#2E2E34] bg-[#141416]">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfMC2MOMereePUiW9nrftPLrjSSp-gMCa9-flsGqJtca_uGVYpigpEtdFpMyTIOjRvPZ_pjEeMIScW7IcN34vWLfVDjdm1LTWHyDSLYJknWTlyzAS3sKG6APcka2ngcMR6fOgvILHQLjJ4XYA9TAzqKGktW9k2HBUW1qDZLXUYR4z0LqGAcr_kWqnJO3X8VNXtF9fs38LAA5L5xUMw-OmQbeiVU_IS9dYW1P9xOVnX2WDrH82aKdTgUijjdP_S" alt="Veo 3.1 Video Preview" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-[#0A0809]/35 flex items-center justify-center">
+            <div class="w-10 h-10 rounded-full bg-[#F4F4F5] text-[#141414] flex items-center justify-center">
+              <i data-lucide="play" class="w-4 h-4 ml-0.5"></i>
+            </div>
+          </div>
+          <div class="absolute left-2.5 right-2.5 bottom-2 flex items-center justify-between text-[10px] font-mono text-[#F4F4F5] bg-[#141414]/85 px-2.5 py-1 rounded-[6px]">
+            <span>00:04 / 00:10</span>
+            <span>1080p · 24fps</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex-1 px-2.5 py-1.5 rounded-[8px] bg-[#161618] border border-[#2C2C32] text-[10px] text-[#D4D4D8] truncate">
+            Slow dolly push-in, rain reflections, ambient street audio
+          </div>
+          <button type="button" class="h-8 px-2.5 rounded-[8px] bg-[#27272D] hover:bg-[#32323A] text-[#F4F4F5] text-[11px] font-medium shrink-0">
+            Render
+          </button>
+        </div>
+      </div>
+
+      <!-- Veo 3.1 Left Ports: Text, Start, End, Video, Audio -->
+      <div class="port-circle absolute -left-[11px] top-[56px]" title="Prompt Text"><span class="text-[9px] font-mono font-semibold">T</span></div>
+      <div class="port-circle absolute -left-[11px] top-[88px]" title="Start Frame"><i data-lucide="image" class="w-3 h-3"></i></div>
+      <div class="port-circle absolute -left-[11px] top-[120px]" title="End Frame"><i data-lucide="image-plus" class="w-3 h-3"></i></div>
+      <div class="port-circle absolute -left-[11px] top-[152px]" title="Ref Video"><i data-lucide="video" class="w-3 h-3"></i></div>
+      <div class="port-circle absolute -left-[11px] top-[184px]" title="Audio Track"><i data-lucide="music" class="w-3 h-3"></i></div>
+      <div class="port-circle absolute -right-[11px] top-[120px]" title="Video Output"><i data-lucide="video" class="w-3 h-3 text-[#34D399]"></i></div>
+    </section>
+
+    <!-- 5. COLUMN 2: GENERATOR INSPECTOR POPOVER + IMAGE VARIATIONS -->
+
+    <!-- C. Generator Inspector Popover (Gear Open + Sub-Pickers) -->
+    <section aria-label="Generator Inspector Popover" class="absolute left-[484px] top-[20px] w-[276px] surface-panel p-3.5 z-20 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-[#27272B]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings-2" class="w-3.5 h-3.5 text-[#60A5FA]"></i>
+          <span class="text-[12px] font-semibold text-[#F4F4F5]">Generator Inspector</span>
+        </div>
+        <span class="text-[10px] font-mono text-[#94949E]">Flow #1</span>
+      </div>
+
+      <!-- Model Picker -->
+      <div class="space-y-1">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#94949E]">Model</div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] bg-[#26262C] border border-[#3B82F6] text-[11px] text-[#F4F4F5] font-medium">
+            <span>Nano Banana 2</span>
+            <span class="text-[9px] font-mono text-[#60A5FA]">Pinned</span>
+          </div>
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] bg-[#161618] border border-[#2C2C32] text-[11px] text-[#D4D4D8]">
+            <span>Imagen 3</span>
+            <span class="text-[9px] font-mono text-[#94949E]">Google</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Style & @Reference -->
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <div class="text-[10px] text-[#94949E] mb-1">Style</div>
+          <div class="px-2 py-1.5 rounded-[8px] bg-[#242428] border border-[#323237] text-[11px] text-[#F4F4F5]">Editorial ▾</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#94949E] mb-1">@Reference</div>
+          <div class="px-2 py-1.5 rounded-[8px] bg-[#242428] border border-[#323237] text-[11px] text-[#60A5FA] font-mono">@watch_01</div>
+        </div>
+      </div>
+
+      <!-- Aspect Ratio Picker -->
+      <div class="space-y-1">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#94949E]">Aspect Ratio</div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+          <button type="button" class="ratio-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]">1:1</button>
+          <button type="button" class="ratio-btn py-1.5 rounded-[7px] bg-[#1E2538] border border-[#3B82F6] text-[#F4F4F5] font-semibold">4:5</button>
+          <button type="button" class="ratio-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]">16:9</button>
+          <button type="button" class="ratio-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]">9:16</button>
+          <button type="button" class="ratio-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]">3:2</button>
+          <button type="button" class="ratio-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]">2:3</button>
+        </div>
+      </div>
+
+      <!-- Resolution Picker -->
+      <div class="space-y-1">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#94949E]">Resolution</div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+          <button type="button" class="res-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]">1K</button>
+          <button type="button" class="res-btn py-1.5 rounded-[7px] bg-[#1E2538] border border-[#3B82F6] text-[#F4F4F5] font-semibold">2K</button>
+          <button type="button" class="res-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]">4K</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- D. Image Variations / Editor #1 -->
+    <section aria-label="Image Variations &amp; Editor" class="absolute left-[484px] top-[558px] w-[276px] surface-node p-3 z-20 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#F4F4F5]">
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-[#A78BFA]"></i>
+          <span>Image Variations #1</span>
+        </div>
+        <span class="px-1.5 py-0.5 rounded bg-[#252035] text-[#C084FC] text-[9px] font-mono">Restyle</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBb0eQAyNmJ97YnBpswJvc4Ls3z-gJipMfkMV9JE2MvvsLrXQZ6dc79HSlWhHDsVqAGaXSiqJU_it3JyS3Wh6Zdz7nSqoAl5tYRyeIk9xhw5nLM6zh9nczQg3eKg8bSOX_LKMDOzrtJ3AIXhbPNSncKl7Q7qzKUPtZGxkH8jy0mY01kAvxlPdS_OPk2-BvqvuR2HmXCPyu3yVACzvYY98f9DQ_ZJRRCxckZ6lLdh-JHH1uHgw" alt="Var 1" class="h-14 w-full object-cover rounded-[7px] border border-[#34343B]">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAXXaZbUeJhhgXvRq7LXQ7rr6e3BDY0n2GFqLkBGxS5cHgtn6rjlOArV9kFz-VdiS57iQyjKnG_3hjw96a_tOfvkvzwk7KaH0-cSLBZuk0xfjSLWHBrDo__RTCjDgO_gDhGoX4W3odVk3uttmX-MMvGzyrcBuqwOy5LyG-u2HI_14JlbCLLVAI_xbbKsBemY4s7dfcy1lUw84LQem0crxdIKrP-DQTv0R9jFEn6_Bk76Oc_iURMxL4wCpKt3WQvLtU" alt="Var 2" class="h-14 w-full object-cover rounded-[7px] border border-[#34343B]">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCy_FSGLmSfQrSTpF3JjpLf6LKCjLKeSVyaPglJdsVXd80B66k8mAqjWLhK51DiAB88EJz_9EBcYAVzcAosvjVEScqu14ie8sm-BfOfqgnrrpM-Kl3Ua6wskGe99XwVKj_NsEmlawiWtR89oPwJ_xYtrEoNzpWsd0UQ2hKUXR92MsuRkd8ae4zrbpN8dCwk13BUH-qU8cBt82AaCZYUTcICV_X7WEJUAfAtcbglelFBJxB2sKA7L8OsbovL6NWk" alt="Var 3" class="h-14 w-full object-cover rounded-[7px] border border-[#34343B]">
+      </div>
+      <div class="flex items-center justify-between text-[10px]">
+        <span class="text-[#94949E]">Denoise Strength</span>
+        <span class="font-mono text-[#F4F4F5]">0.65</span>
+      </div>
+      <div class="port-circle absolute -left-[11px] top-[80px]" title="Source Image"><i data-lucide="image" class="w-3 h-3"></i></div>
+    </section>
+
+    <!-- 6. COLUMN 3: POST-PROCESSING & COMMERCIAL STOCK EXPORT -->
+
+    <!-- E. Image Upscaler #1 -->
+    <section aria-label="Image Upscaler" class="absolute left-[780px] top-[20px] w-[476px] surface-node p-3 z-20">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#60A5FA]"></i>
+          <span class="text-[12px] font-semibold text-[#F4F4F5]">Image Upscaler #1</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#1E2538] text-[#60A5FA] text-[9px] font-mono">4x UltraSharp</span>
+        </div>
+        <span class="text-[10px] font-mono text-[#34D399]">1024 → 4096×4096</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="relative w-[176px] h-[118px] rounded-[9px] overflow-hidden border border-[#2E2E34] shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBb0eQAyNmJ97YnBpswJvc4Ls3z-gJipMfkMV9JE2MvvsLrXQZ6dc79HSlWhHDsVqAGaXSiqJU_it3JyS3Wh6Zdz7nSqoAl5tYRyeIk9xhw5nLM6zh9nczQg3eKg8bSOX_LKMDOzrtJ3AIXhbPNSncKl7Q7qzKUPtZGxkH8jy0mY01kAvxlPdS_OPk2-BvqvuR2HmXCPyu3yVACzvYY98f9DQ_ZJRRCxckZ6lLdh-JHH1uHgw" alt="Upscaled Output" class="w-full h-full object-cover">
+          <div class="absolute inset-y-0 left-1/2 w-0.5 bg-[#F4F4F5]"></div>
+          <span class="absolute left-1.5 top-1.5 px-1.5 py-0.5 rounded bg-[#141414]/85 text-[9px] font-mono text-[#D4D4D8]">1K</span>
+          <span class="absolute right-1.5 top-1.5 px-1.5 py-0.5 rounded bg-[#141414]/85 text-[9px] font-mono text-[#60A5FA]">4K</span>
+        </div>
+        <div class="flex-1 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-[#94949E]">Scale Factor</span>
+            <span class="font-mono text-[#F4F4F5]">4x (16.7 MP)</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[#94949E]">Detail Pass</span>
+            <span class="font-mono text-[#F4F4F5]">Micro-Grain</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[#94949E]">Status</span>
+            <span class="px-2 py-0.5 rounded bg-[#152B23] text-[#34D399] text-[10px] font-semibold">Ready</span>
+          </div>
+        </div>
+      </div>
+      <div class="port-circle-active absolute -left-[11px] top-[78px]" title="Image Input"><i data-lucide="image" class="w-3 h-3 text-[#60A5FA]"></i></div>
+      <div class="port-circle-active absolute -right-[11px] top-[78px]" title="Hi-Res Output"><i data-lucide="image" class="w-3 h-3 text-[#60A5FA]"></i></div>
+    </section>
+
+    <!-- F. Adobe Stock Metadata #1 -->
+    <section aria-label="Adobe Stock Metadata" class="absolute left-[780px] top-[236px] w-[476px] surface-node p-3.5 z-20 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="tags" class="w-3.5 h-3.5 text-[#FB7185]"></i>
+          <span class="text-[12px] font-semibold text-[#F4F4F5]">Adobe Stock Metadata #1</span>
+        </div>
+        <span class="text-[10px] font-mono text-[#FB7185]">35 Ranked Tags</span>
+      </div>
+      <div class="px-2.5 py-2 rounded-[8px] bg-[#161618] border border-[#2C2C32]">
+        <div class="text-[9px] font-mono uppercase tracking-wider text-[#94949E] mb-0.5">Commercial Stock Title</div>
+        <div class="text-[11px] font-medium text-[#F4F4F5]">Brushed Titanium Chronograph Watch on Warm Travertine Stone</div>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#E4E4E7]">luxury watch</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#E4E4E7]">chronograph</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#E4E4E7]">titanium</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#E4E4E7]">travertine</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#E4E4E7]">editorial macro</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#E4E4E7]">minimalist</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#E4E4E7]">horology</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#24242A] border border-[#34343B] text-[10px] text-[#94949E]">+28 more</span>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <span class="text-[10px] text-[#94949E]">Category: <span class="text-[#F4F4F5]">Business &amp; Lifestyle</span></span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="copy-tags-btn" class="px-2.5 py-1 rounded-[7px] bg-[#26262C] hover:bg-[#32323A] text-[10px] font-medium text-[#F4F4F5]">Copy All Tags</button>
+          <button type="button" class="px-2.5 py-1 rounded-[7px] bg-[#FB7185] text-[#0A0809] text-[10px] font-semibold">Export CSV</button>
+        </div>
+      </div>
+      <div class="port-circle-active absolute -left-[11px] top-[160px]" title="Image Input"><i data-lucide="image" class="w-3 h-3 text-[#FB7185]"></i></div>
+      <div class="port-circle-active absolute -right-[11px] top-[92px]" title="Metadata CSV Output"><span class="text-[9px] font-mono font-semibold text-[#FB7185]">CSV</span></div>
+    </section>
+
+    <!-- G. Flow Queue & Auto-Download #1 -->
+    <section aria-label="Flow Queue &amp; Auto-Download" class="absolute left-[780px] top-[560px] w-[476px] surface-node p-3.5 z-20 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-[#34D399]"></i>
+          <span class="text-[12px] font-semibold text-[#F4F4F5]">Flow Queue &amp; Auto-Download #1</span>
+        </div>
+        <span class="px-2 py-0.5 rounded-full bg-[#152B23] text-[#34D399] text-[10px] font-semibold">Auto-Save ON</span>
+      </div>
+      <div class="px-2.5 py-1.5 rounded-[8px] bg-[#161618] border border-[#2C2C32] flex items-center justify-between text-[10px] font-mono">
+        <span class="text-[#94949E]">Folder: <span class="text-[#E4E4E7]">Downloads/Caelum_Exports/</span></span>
+        <span class="text-[#34D399]">4 / 4 Saved</span>
+      </div>
+      <div class="space-y-1 text-[10px] font-mono">
+        <div class="flex items-center justify-between px-2 py-1 rounded bg-[#232328]">
+          <span class="text-[#F4F4F5]">watch_titanium_01_4K.png</span>
+          <span class="text-[#34D399]">Saved · 12.4 MB</span>
+        </div>
+        <div class="flex items-center justify-between px-2 py-1 rounded bg-[#232328]">
+          <span class="text-[#F4F4F5]">watch_travertine_stock.csv</span>
+          <span class="text-[#34D399]">Saved · 4.2 KB</span>
+        </div>
+      </div>
+      <div class="port-circle-active absolute -left-[11px] top-[98px]" title="Export Input"><i data-lucide="download" class="w-3 h-3 text-[#34D399]"></i></div>
+    </section>
+
+    <!-- 7. BOTTOM BAR CONTROLS -->
+    <div class="absolute left-4 bottom-4 z-30">
+      <button type="button" class="h-8 px-3 rounded-[10px] surface-toolbar text-[12px] font-medium text-[#E4E4E7] inline-flex items-center gap-2 hover:bg-[#242428]">
+        <span>Page 1</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#94949E]" stroke-width="1.75"></i>
+      </button>
+    </div>
+
+    <div class="absolute right-4 bottom-4 flex items-center gap-1.5 z-30">
+      <button type="button" title="View Options" class="h-8 w-8 rounded-[10px] surface-toolbar text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center">
+        <i data-lucide="eye" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="MiniMap" class="h-8 w-8 rounded-[10px] surface-toolbar text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center">
+        <i data-lucide="map" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] surface-toolbar text-[11px] font-mono text-[#D4D4D8] inline-flex items-center gap-1.5 hover:bg-[#242428]">
+        <span>100%</span>
+        <i data-lucide="chevron-down" class="w-3 h-3 text-[#94949E]" stroke-width="1.75"></i>
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    document.querySelectorAll('.ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ratio-btn').forEach(b => {
+          b.className = 'ratio-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]';
+        });
+        btn.className = 'ratio-btn py-1.5 rounded-[7px] bg-[#1E2538] border border-[#3B82F6] text-[#F4F4F5] font-semibold';
+      });
+    });
+
+    document.querySelectorAll('.res-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.res-btn').forEach(b => {
+          b.className = 'res-btn py-1.5 rounded-[7px] bg-[#242428] border border-[#323237] text-[#D4D4D8]';
+        });
+        btn.className = 'res-btn py-1.5 rounded-[7px] bg-[#1E2538] border border-[#3B82F6] text-[#F4F4F5] font-semibold';
+      });
+    });
+
+    document.getElementById('copy-tags-btn')?.addEventListener('click', (e) => {
+      e.currentTarget.textContent = 'Copied 35 Tags!';
+      setTimeout(() => { e.currentTarget.textContent = 'Copy All Tags'; }, 1500);
+    });
+  </script>
+
+
+</body></html>

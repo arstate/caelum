@@ -1,0 +1,951 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caelum — Monochrome Node Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #141414;
+      color: #F4F4F5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Solid dot-grid background: #141414 canvas with #262626 1.5px dots every 24px */
+    .dot-grid-canvas {
+      background-color: #141414;
+      background-image: radial-gradient(#262626 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+    /* Solid opaque surfaces — zero transparency, zero gradients, zero blur, zero shadow blur */
+    .surface-header {
+      background-color: #161618;
+      border-bottom: 1px solid #262628;
+    }
+    .surface-toolbar {
+      background-color: #1A1A1C;
+      border: 1px solid #2A2A2D;
+    }
+    .surface-node {
+      background-color: #1E1E20;
+      border: 1px solid #2E2E32;
+      border-radius: 14px;
+    }
+    .surface-node-selected {
+      background-color: #1E1E20;
+      border: 1.5px solid #3B82F6;
+      border-radius: 14px;
+    }
+    .surface-well {
+      background-color: #262629;
+      border: 1px solid #343438;
+    }
+    .port-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: #252528;
+      border: 1px solid #3D3D42;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #A1A1AA;
+    }
+    .port-circle-active {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: #252528;
+      border: 1.5px solid #3B82F6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #F4F4F5;
+    }
+  </style>
+</head>
+<body class="h-[1024px] w-screen flex flex-col select-none" data-stitch-vh="h-[1024px]===h-screen">
+
+  <!-- 1. UNIFIED TOP APPLICATION BAR (56px, seamless across all Caelum Desktop views) -->
+  <header class="h-[56px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] bg-[#0A0809] flex items-center justify-between gap-4 z-30">
+    <!-- Left: Caelum cat emblem (28px) + wordmark + v2.2 pill -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center overflow-hidden shrink-0">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNhdENsb3NlR3JhZCIgeDE9IjEwJSIgeTE9IjEwJSIgeDI9IjkwJSIgeTI9IjkwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRkI4NzgiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjRkY3QTFBIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRjAwNTUiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgoKICAgIDxtYXNrIGlkPSJjYXRDbG9zZUV5ZXMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0id2hpdGUiIC8+CiAgICAgIDwhLS0gQmlnIExlZnQgRXllIChPcGVuKSAtLT4KICAgICAgPGVsbGlwc2UgY3g9IjE2NCIgY3k9IjMwNCIgcng9IjQ0IiByeT0iNTAiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8IS0tIEJpZyBSaWdodCBFeWUgKEhhcHB5IFdpbmspIC0tPgogICAgICA8cGF0aCBkPSJNIDI5MiAzMTYgUSAzNDYgMjU0IDQwMCAzMTYiCiAgICAgICAgICAgIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICAgIDwvbWFzaz4KICA8L2RlZnM+CgogIDwhLS0gQ2xvc2UtdXAgTWluaW1hbCBDYXQgRWFycyArIEV5ZXMgU2lsaG91ZXR0ZSAtLT4KICA8cGF0aCBkPSIKICAgIE0gMjggMjkyCiAgICBDIDIwIDIwMiwgMzAgNzgsIDY2IDU2CiAgICBDIDEwMCAzNiwgMTUyIDk0LCAxOTIgMTM4CiAgICBDIDIzNCAxMjYsIDI3OCAxMjYsIDMyMCAxMzgKICAgIEMgMzYwIDk0LCA0MTIgMzYsIDQ0NiA1NgogICAgQyA0ODIgNzgsIDQ5MiAyMDIsIDQ4NCAyOTIKICAgIEMgNDkyIDM2OCwgNDY0IDQzMiwgMzk2IDQ1MAogICAgQyAzNDAgNDY0LCAxNzIgNDY0LCAxMTYgNDUwCiAgICBDIDQ4IDQzMiwgMjAgMzY4LCAyOCAyOTIKICAgIFoiCiAgICBmaWxsPSJ1cmwoI2NhdENsb3NlR3JhZCkiCiAgICBtYXNrPSJ1cmwoI2NhdENsb3NlRXllcykiIC8+CgogIDwhLS0gQm9sZCBDcmlzcCBDYXRjaGxpZ2h0IG9uIE9wZW4gRXllIC0tPgogIDxjaXJjbGUgY3g9IjE0OCIgY3k9IjI4MiIgcj0iMTUiIGZpbGw9IiNFRkY4RkYiIC8+Cjwvc3ZnPgo=" alt="Caelum Logo" class="w-6 h-6 object-contain">
+      </div>
+      <span class="text-[16px] font-semibold tracking-tight text-[#EFF8FF]">Caelum</span>
+      <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-mono text-[#9E969A] tabular-nums">v2.2</span>
+    </div>
+
+    <!-- Center: Minimal 2-tab segmented switcher (Nodes active | Studio Mode) -->
+    <nav aria-label="Workspace Mode" class="hidden md:flex items-center p-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] gap-1">
+      <button type="button" class="px-4 py-1 rounded-full bg-[#FF7A1A] text-[#0A0809] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="network" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+        <span>Nodes</span>
+      </button>
+      <button type="button" class="px-4 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="aperture" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Studio Mode</span>
+      </button>
+    </nav>
+
+    <!-- Right: Run pipeline + Share + Side Panel + Settings -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" id="run-all-btn" title="Run pipeline" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="zap" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="1.75"></i>
+        <span class="hidden sm:inline">Run</span>
+      </button>
+
+      <button type="button" id="share-btn" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="share-2" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span class="hidden sm:inline">Share</span>
+      </button>
+
+      <button type="button" title="Collapse to Side Panel" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="panel-right-close" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span class="hidden lg:inline">Side Panel</span>
+      </button>
+
+      <button type="button" title="Settings" class="w-8 h-8 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. INFINITE DOT-GRID WORKSPACE -->
+  <div id="canvas-viewport" class="relative flex-1 w-full dot-grid-canvas overflow-hidden">
+
+    <!-- LEFT FLOATING VERTICAL TOOL RAIL (left 16px, vertically centered, width 44px, pill radius) -->
+    <aside aria-label="Canvas Tools" class="fixed left-4 top-1/2 -translate-y-1/2 w-[44px] py-2 surface-toolbar rounded-full flex flex-col items-center gap-1.5 z-30">
+      <button type="button" id="rail-add-btn" title="Add Node" class="tool-btn w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="plus" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" data-tool="select" title="Select (V)" class="tool-btn w-8 h-8 rounded-full bg-[#F4F4F5] text-[#141414] flex items-center justify-center">
+        <i data-lucide="mouse-pointer-2" class="w-4 h-4" stroke-width="1.75"></i>
+      </button>
+      <button type="button" data-tool="pan" title="Pan (H)" class="tool-btn w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="hand" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" data-tool="cut" title="Cut Wire (X)" class="tool-btn w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="scissors" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" data-tool="frame" title="Frame" class="tool-btn w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="frame" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" data-tool="comment" title="Comment" class="tool-btn w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="message-square" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <div class="w-5 h-px bg-[#2A2A2D] my-0.5"></div>
+      <button type="button" title="Undo" class="w-8 h-8 rounded-full text-[#71717A] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="undo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Redo" class="w-8 h-8 rounded-full text-[#71717A] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="redo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Settings" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+    </aside>
+
+    <!-- NODES WORLD CONTAINER -->
+    <div id="nodes-world" class="relative w-full h-full">
+
+      <!-- 5. CUBIC BEZIER WIRES (SVG Layer — 1:1 CSS pixels) -->
+      <svg id="wires-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10">
+        <!-- Image Upload #1 (310, 112) -> Prompt / Studio #1 left input (374, 190) -->
+        <path id="wire-media1-text" d="M 310 112 C 344 112, 340 190, 374 190" fill="none" stroke="#3B82F6" stroke-width="1.5"></path>
+        <!-- Tab Scrape #1 (310, 472) -> Google Flow Generator #1 Ref Port (676, 504) -->
+        <path id="wire-media2-gen" d="M 310 472 C 470 462, 540 504, 676 504" fill="none" stroke="#3B82F6" stroke-width="1.5"></path>
+        <!-- Prompt / Studio #1 (698, 190) -> Google Flow Generator #1 Text Port (676, 460) -->
+        <path id="wire-text-gen" d="M 698 190 C 742 190, 632 460, 676 460" fill="none" stroke="#3B82F6" stroke-width="1.5"></path>
+        <!-- Trends Radar #1 (678, 608) -> Google Flow Generator #1 Ref Port (676, 504) -->
+        <path id="wire-trends-gen" d="M 678 608 C 708 608, 646 504, 676 504" fill="none" stroke="#3B82F6" stroke-width="1.5"></path>
+        <!-- Google Flow Generator #1 right output (1092, 312) -> Image Upscaler #1 left input (1116, 328) -->
+        <path id="wire-gen-upscaler" d="M 1092 312 C 1104 312, 1104 328, 1116 328" fill="none" stroke="#3B82F6" stroke-width="1.5"></path>
+      </svg>
+
+      <!-- LEFT COLUMN — SOURCE MEDIA NODE 1 (Image Upload) -->
+      <div class="node-card absolute z-20" style="left: 112px; top: 58px; width: 162px;">
+        <!-- External Title Above Card -->
+        <div class="flex items-center gap-1.5 mb-1.5 px-0.5">
+          <i data-lucide="image" class="w-3 h-3 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+          <span class="text-[11px] text-[#A1A1AA] truncate">Image Upload #1</span>
+        </div>
+
+        <div class="relative surface-node p-1.5">
+          <div class="w-full h-[276px] rounded-[10px] overflow-hidden bg-[#141414]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAXXaZbUeJhhgXvRq7LXQ7rr6e3BDY0n2GFqLkBGxS5cHgtn6rjlOArV9kFz-VdiS57iQyjKnG_3hjw96a_tOfvkvzwk7KaH0-cSLBZuk0xfjSLWHBrDo__RTCjDgO_gDhGoX4W3odVk3uttmX-MMvGzyrcBuqwOy5LyG-u2HI_14JlbCLLVAI_xbbKsBemY4s7dfcy1lUw84LQem0crxdIKrP-DQTv0R9jFEn6_Bk76Oc_iURMxL4wCpKt3WQvLtU" alt="Image Upload #1" class="w-full h-full object-cover">
+          </div>
+          <!-- External Top-Right Output Port -->
+          <div class="port-circle absolute -right-[36px] top-[18px]" title="Image Output">
+            <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEFT COLUMN — SOURCE MEDIA NODE 2 (Tab Scrape) -->
+      <div class="node-card absolute z-20" style="left: 112px; top: 418px; width: 162px;">
+        <!-- External Title Above Card -->
+        <div class="flex items-center gap-1.5 mb-1.5 px-0.5">
+          <i data-lucide="globe" class="w-3 h-3 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+          <span class="text-[11px] text-[#A1A1AA] truncate">Tab Scrape #1</span>
+        </div>
+
+        <div class="relative surface-node p-1.5">
+          <div class="w-full h-[276px] rounded-[10px] overflow-hidden bg-[#141414]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCa23oGCSsQxv0bOVf4XP8IWod7sJW0hXS6zS-t7_5Yw9S1byi9yTU4G3PbbvG2nVk2OOvVxTsdMKd74HTphR9OF7GP26v_clgMHpFnw528F6KrPMTdYY28ytUkXU_MJOzC66Zg5NBUBt4AFMQFkXbKSR3kEIsuT5PK9YmYo7XGWJcf_R63tzT9kSUCdOiZiAYmq8ygma4e4GE5cKLJCy4pipBuFIBBOfehumZyIuMr5L8TOh9R0Vtw-Y-WrTkK" alt="Tab Scrape #1" class="w-full h-full object-cover">
+          </div>
+          <!-- External Top-Right Output Port -->
+          <div class="port-circle absolute -right-[36px] top-[18px]" title="Image Output">
+            <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIDDLE COLUMN — PROMPT / STUDIO NODE ("Prompt / Studio #1") -->
+      <div class="node-card absolute z-20" style="left: 410px; top: 136px; width: 252px;">
+        <!-- External Title Above Card -->
+        <div class="flex items-center justify-between gap-1.5 mb-1.5 px-0.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-3 h-3 rounded-[3px] border border-[#A1A1AA] text-[8px] font-mono text-[#A1A1AA] flex items-center justify-center leading-none shrink-0">T</span>
+            <span class="text-[11px] text-[#A1A1AA] truncate">Prompt / Studio #1</span>
+          </div>
+          <span class="text-[10px] font-mono text-[#71717A] shrink-0">8-Layer</span>
+        </div>
+
+        <div class="relative surface-node p-3.5">
+          <!-- Left Input Port -->
+          <div class="port-circle-active absolute -left-[36px] top-[18px]" title="Reference Input">
+            <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+
+          <textarea rows="6" class="w-full bg-transparent border-0 p-0 text-[12px] leading-[1.55] text-[#E4E4E7] resize-none focus:ring-0 focus:outline-none">Monolithic brutalist concrete gallery bathed in warm late-afternoon amber sunlight, sharp architectural shadows across polished travertine floor, 35mm editorial lens, subtle atmospheric dust.</textarea>
+
+          <!-- External Top-Right [T] Output Port -->
+          <div class="port-circle-active absolute -right-[36px] top-[18px]" title="Text Output">
+            <span class="text-[11px] font-mono font-semibold">T</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIDDLE-BOTTOM — TRENDS RADAR NODE ("Trends Radar #1") -->
+      <div class="node-card absolute z-20" style="left: 386px; top: 554px; width: 256px;">
+        <div class="flex items-center justify-between gap-1.5 mb-1.5 px-0.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i data-lucide="trending-up" class="w-3 h-3 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span class="text-[11px] text-[#A1A1AA] truncate">Trends Radar #1</span>
+          </div>
+          <span class="text-[10px] font-mono text-[#71717A] shrink-0">Adobe Stock</span>
+        </div>
+
+        <div class="relative surface-node p-3 flex flex-col gap-2.5">
+          <!-- External Right Output Ports -->
+          <div class="port-circle-active absolute -right-[36px] top-[18px]" title="Trends Text / Image Output">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="h-[68px] rounded-[8px] overflow-hidden bg-[#141414] border border-[#2E2E32] relative">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBJn_Ma-klwUbHlp9wkCS5iQ8uwa981bAIkAuBZb91eszXbJ8gp7K_I5pA4QtSaC4dJasHanqT8oRoDDLRFl-lctgULYRPFMpBxxdK5IxWOi0lzc7pPlnmQBISrtp7fa0vvBhmRe44CynfAvSEVvSKjU3hR_NZ_3oQ2f1IbGRQfOq0Nc0PAiIklIlWduih3V7OdFCHX0rPtBgR6VPRSD9m5TlApqgl3y2jBEetOo3GdLCBvEQlGNlk-l9AwEA" alt="Trend 1" class="w-full h-full object-cover">
+              <span class="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-[#141414] text-[9px] font-mono text-[#F4F4F5]">+214%</span>
+            </div>
+            <div class="h-[68px] rounded-[8px] overflow-hidden bg-[#141414] border border-[#2E2E32] relative">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCiNK2t1YSOo62lDoc4_2KTh0dYXZxPSAl0vFVYnBm6PCDFIBp6GzOVpNIUxmzpgNZUt9MFjbOhBiUhFuqJQEgLBjE_GJiL8bYk-4pVEalhX22uNuDmpWtoOF76VsrEE2FKpl4j7xrfVjKyBXoFMEcKqwvmzP3eMx1JbbKksHeCz42n-uY-KBSUHgOsOsRi67x4o_9qZUzvb0fzAmsS65MR5-tD60VFVpyo80au2095T80pnNr_lg" alt="Trend 2" class="w-full h-full object-cover">
+              <span class="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-[#141414] text-[9px] font-mono text-[#F4F4F5]">+168%</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1">
+            <span class="px-2 py-0.5 rounded-full surface-well text-[10px] text-[#E4E4E7]">brutalist travertine</span>
+            <span class="px-2 py-0.5 rounded-full surface-well text-[10px] text-[#E4E4E7]">matte stoneware</span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-[#2A2A2D]">
+            <span class="text-[10px] font-mono text-[#71717A]">bg_trends.js • live</span>
+            <button type="button" class="h-6 px-2.5 rounded-full bg-[#262629] hover:bg-[#323236] border border-[#343438] text-[10px] font-medium text-[#F4F4F5]">
+              Scrape
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN — SELECTED "Google Flow Generator #1" NODE -->
+      <div class="node-card absolute z-20" style="left: 714px; top: 256px; width: 340px;">
+
+        <!-- Floating Action Bar 10px ABOVE Card -->
+        <div class="absolute -top-[48px] left-1/2 -translate-x-1/2 h-[34px] px-2 surface-node rounded-full flex items-center gap-1 whitespace-nowrap">
+          <button type="button" id="floating-run-btn" title="Run node" class="w-6 h-6 rounded-full text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+            <i data-lucide="play" class="w-3.5 h-3.5 fill-current" stroke-width="1.5"></i>
+          </button>
+          <button type="button" title="Run options" class="w-5 h-6 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center">
+            <i data-lucide="chevron-down" class="w-3 h-3" stroke-width="1.5"></i>
+          </button>
+          <div class="w-px h-4 bg-[#2E2E32] mx-0.5"></div>
+          <button type="button" title="Link / Disconnect" class="w-6 h-6 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+            <i data-lucide="link-2" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </button>
+          <button type="button" title="Duplicate" class="w-6 h-6 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+            <i data-lucide="copy" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </button>
+          <button type="button" title="Delete" class="w-6 h-6 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </button>
+          <button type="button" title="More" class="w-6 h-6 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+            <i data-lucide="more-horizontal" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </button>
+        </div>
+
+        <!-- External Title Above Card -->
+        <div class="flex items-center justify-between gap-1.5 mb-1.5 px-0.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i data-lucide="image" class="w-3 h-3 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span class="text-[11px] text-[#A1A1AA] truncate">Google Flow Generator #1</span>
+          </div>
+          <span id="flow-status-badge" class="hidden px-1.5 py-0.5 rounded bg-[#3B82F6] text-[#F4F4F5] text-[10px] font-medium leading-none shrink-0">Running Google Flow...</span>
+        </div>
+
+        <!-- Selected Node Card (width 340px, height 310px, 1.5px solid #3B82F6 border) -->
+        <div id="flow-gen-card" class="relative surface-node-selected w-[340px] h-[310px] p-3 flex flex-col justify-between">
+
+          <!-- External Left Input Ports (stacked vertically outside left edge) -->
+          <div class="port-circle-active absolute -left-[38px] top-[168px]" title="Text Input">
+            <span class="text-[11px] font-mono font-semibold">T</span>
+          </div>
+          <div class="port-circle-active absolute -left-[38px] top-[212px]" title="Reference Image Input">
+            <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+
+          <!-- External Right Output Port (outside top-right edge) -->
+          <div class="port-circle absolute -right-[38px] top-[20px]" title="Image Output">
+            <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+
+          <!-- Output Preview Well (clean solid dark preview) -->
+          <div class="relative w-full h-[170px] rounded-[10px] bg-[#161618] border border-[#2A2A2D] overflow-hidden flex items-center justify-center">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCklqXxueaZlx9rekDU_RGQQr81FGPJDnDFHNRsAjleSz3VfUFqtLArPd8xfTS_e6UO0Onnc1RW_y4bmocZj2mHW-Mo5ZRUWRe3KY_txEyfzZdWWSxBs-l1u_tEsE8KDMe3FEP2peyKreAZMzo-Ie6RxIxMrJi0AS2ui3bL_a-YySGO1Wbz587sIJNcS-bRfA5p2pWeJCfekrU1Ql3PtvixSJ_3vnuLrrI4J7Aw1Ne0mpCjJG_jdZT9mOQ" alt="Generated Preview" class="w-full h-full object-cover">
+          </div>
+
+          <!-- Bottom Control Area -->
+          <div class="flex flex-col gap-2.5 pt-2">
+            <!-- Reference Strip: "+" button + 2 mini reference thumbnails -->
+            <div class="flex items-center gap-1.5">
+              <button type="button" title="Add reference" class="w-7 h-7 rounded-[7px] surface-well text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center shrink-0">
+                <i data-lucide="plus" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+              </button>
+              <div class="w-7 h-7 rounded-[7px] overflow-hidden border border-[#3B82F6]">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAXXaZbUeJhhgXvRq7LXQ7rr6e3BDY0n2GFqLkBGxS5cHgtn6rjlOArV9kFz-VdiS57iQyjKnG_3hjw96a_tOfvkvzwk7KaH0-cSLBZuk0xfjSLWHBrDo__RTCjDgO_gDhGoX4W3odVk3uttmX-MMvGzyrcBuqwOy5LyG-u2HI_14JlbCLLVAI_xbbKsBemY4s7dfcy1lUw84LQem0crxdIKrP-DQTv0R9jFEn6_Bk76Oc_iURMxL4wCpKt3WQvLtU" alt="Ref 1" class="w-full h-full object-cover">
+              </div>
+              <div class="w-7 h-7 rounded-[7px] overflow-hidden border border-[#3B82F6]">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCa23oGCSsQxv0bOVf4XP8IWod7sJW0hXS6zS-t7_5Yw9S1byi9yTU4G3PbbvG2nVk2OOvVxTsdMKd74HTphR9OF7GP26v_clgMHpFnw528F6KrPMTdYY28ytUkXU_MJOzC66Zg5NBUBt4AFMQFkXbKSR3kEIsuT5PK9YmYo7XGWJcf_R63tzT9kSUCdOiZiAYmq8ygma4e4GE5cKLJCy4pipBuFIBBOfehumZyIuMr5L8TOh9R0Vtw-Y-WrTkK" alt="Ref 2" class="w-full h-full object-cover">
+              </div>
+            </div>
+
+            <!-- Prompt Input Line -->
+            <input type="text" placeholder="Describe the image you want to generate..." class="w-full bg-transparent border-0 p-0 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:ring-0 focus:outline-none">
+
+            <!-- Compact Bottom Control Row -->
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1 min-w-0">
+                <!-- Batch Stepper Pill: [ - x1 + ] -->
+                <div class="h-6 px-1.5 rounded-full surface-well inline-flex items-center gap-1.5 text-[11px] font-mono text-[#F4F4F5]">
+                  <button type="button" id="batch-dec" class="text-[#A1A1AA] hover:text-[#F4F4F5]">-</button>
+                  <span id="batch-val">x1</span>
+                  <button type="button" id="batch-inc" class="text-[#A1A1AA] hover:text-[#F4F4F5]">+</button>
+                </div>
+
+                <!-- Model Dropdown Pill -->
+                <button type="button" id="node-model-btn" class="h-6 px-2 rounded-full surface-well text-[11px] text-[#E4E4E7] inline-flex items-center gap-1 truncate max-w-[116px]">
+                  <span class="truncate">Nano Banana 2.1</span>
+                  <i data-lucide="chevron-down" class="w-3 h-3 text-[#71717A] shrink-0" stroke-width="1.5"></i>
+                </button>
+
+                <!-- Aspect Ratio Pill -->
+                <button type="button" id="node-ratio-btn" class="h-6 px-2 rounded-full surface-well text-[11px] font-mono text-[#E4E4E7] inline-flex items-center gap-1 shrink-0">
+                  <span>1:1</span>
+                  <i data-lucide="chevron-down" class="w-3 h-3 text-[#71717A]" stroke-width="1.5"></i>
+                </button>
+
+                <!-- Resolution Pill -->
+                <button type="button" id="node-res-btn" class="h-6 px-2 rounded-full surface-well text-[11px] font-mono text-[#E4E4E7] inline-flex items-center gap-1 shrink-0">
+                  <span>1K</span>
+                  <i data-lucide="chevron-down" class="w-3 h-3 text-[#71717A]" stroke-width="1.5"></i>
+                </button>
+
+                <!-- Gear icon -->
+                <button type="button" title="Node Settings" class="w-6 h-6 rounded-full text-[#71717A] hover:text-[#F4F4F5] flex items-center justify-center shrink-0">
+                  <i data-lucide="settings" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+                </button>
+              </div>
+
+              <!-- Solid Light-Grey Circular Run Button -->
+              <button type="button" id="node-run-btn" title="Run Image Generator" class="w-6 h-6 rounded-full bg-[#E4E4E7] hover:bg-[#F4F4F5] text-[#141414] flex items-center justify-center shrink-0">
+                <i data-lucide="play" class="w-3 h-3 fill-current ml-0.5" stroke-width="1.5"></i>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- FAR-RIGHT COLUMN — IMAGE UPSCALER NODE ("Image Upscaler #1") -->
+      <div class="node-card absolute z-20" style="left: 1152px; top: 274px; width: 244px;">
+        <div class="flex items-center justify-between gap-1.5 mb-1.5 px-0.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i data-lucide="maximize-2" class="w-3 h-3 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span class="text-[11px] text-[#A1A1AA] truncate">Image Upscaler #1</span>
+          </div>
+          <span class="text-[10px] font-mono text-[#71717A] shrink-0">4K</span>
+        </div>
+
+        <div class="relative surface-node p-3 flex flex-col gap-2.5">
+          <!-- External Left Input Port -->
+          <div class="port-circle-active absolute -left-[36px] top-[18px]" title="Image Input">
+            <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+
+          <!-- External Right Output Port -->
+          <div class="port-circle absolute -right-[36px] top-[18px]" title="Upscaled Image Output">
+            <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          </div>
+
+          <div class="w-full h-[142px] rounded-[10px] overflow-hidden bg-[#141414] border border-[#2E2E32] relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCklqXxueaZlx9rekDU_RGQQr81FGPJDnDFHNRsAjleSz3VfUFqtLArPd8xfTS_e6UO0Onnc1RW_y4bmocZj2mHW-Mo5ZRUWRe3KY_txEyfzZdWWSxBs-l1u_tEsE8KDMe3FEP2peyKreAZMzo-Ie6RxIxMrJi0AS2ui3bL_a-YySGO1Wbz587sIJNcS-bRfA5p2pWeJCfekrU1Ql3PtvixSJ_3vnuLrrI4J7Aw1Ne0mpCjJG_jdZT9mOQ" alt="Upscaled Output" class="w-full h-full object-cover">
+            <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#141414] border border-[#2E2E32] text-[9px] font-mono text-[#F4F4F5]">4096 × 4096</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="h-6 px-2 rounded-full surface-well text-[10px] font-mono text-[#E4E4E7] inline-flex items-center gap-1">
+              <span>4x UltraSharp</span>
+            </div>
+            <button type="button" class="h-6 px-2.5 rounded-full bg-[#E4E4E7] hover:bg-[#F4F4F5] text-[#141414] text-[10px] font-semibold inline-flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3 h-3" stroke-width="1.75"></i>
+              <span>Upscale</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLOATING "QUICK ADD NODE" SEARCH POPOVER (hidden by default) -->
+      <div id="quick-add-popover" class="hidden absolute z-30 w-[236px] surface-node p-2 flex flex-col gap-1.5" style="left: 1134px; top: 530px;">
+        <!-- Search Input -->
+        <div class="h-8 px-2.5 rounded-[8px] surface-well flex items-center gap-2">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-[#71717A] shrink-0" stroke-width="1.5"></i>
+          <input type="text" placeholder="Search" class="w-full bg-transparent border-0 p-0 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:ring-0 focus:outline-none">
+        </div>
+
+        <!-- Node List Items -->
+        <div class="flex flex-col gap-0.5 text-xs">
+          <button type="button" class="quick-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] bg-[#262629] text-[#F4F4F5] text-left">
+            <i data-lucide="image" class="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span>Image Generator</span>
+          </button>
+          <button type="button" class="quick-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span>Prompt / Assistant</span>
+          </button>
+          <button type="button" class="quick-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+            <i data-lucide="type" class="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span>Text</span>
+          </button>
+          <button type="button" class="quick-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span>Tab Scrape</span>
+          </button>
+          <button type="button" class="quick-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span>Trends Radar</span>
+          </button>
+          <button type="button" class="quick-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" stroke-width="1.5"></i>
+            <span>Image Upscaler</span>
+          </button>
+        </div>
+
+        <!-- Footer Hint -->
+        <div class="pt-1.5 mt-0.5 border-t border-[#2A2A2D] px-1.5 flex items-center justify-between text-[10px] text-[#71717A]">
+          <span>↑↓ Navigate</span>
+          <span>↵ Insert</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 3. BOTTOM-LEFT FLOATING PAGE SELECTOR -->
+    <div class="fixed left-4 bottom-4 z-30">
+      <button type="button" id="page-pill-btn" class="h-8 px-3 rounded-lg bg-[#1C1C1E] border border-[#2E2E32] hover:bg-[#262629] text-xs font-medium text-[#E4E4E7] inline-flex items-center gap-2">
+        <span>Page 1</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#71717A]" stroke-width="1.5"></i>
+      </button>
+    </div>
+
+    <!-- 3. BOTTOM-RIGHT FLOATING CONTROLS -->
+    <div class="fixed right-4 bottom-4 z-30 h-8 px-2.5 rounded-lg bg-[#1C1C1E] border border-[#2E2E32] flex items-center gap-1.5 text-xs text-[#A1A1AA]">
+      <button type="button" title="Help &amp; Feedback" class="hover:text-[#F4F4F5] inline-flex items-center gap-1.5 px-1">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Help</span>
+      </button>
+      <div class="w-px h-3.5 bg-[#2E2E32]"></div>
+      <button type="button" id="view-options-btn" title="View Options" class="hover:text-[#F4F4F5] p-1 rounded">
+        <i data-lucide="eye" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" id="minimap-btn" title="Toggle MiniMap" class="hover:text-[#F4F4F5] p-1 rounded">
+        <i data-lucide="map" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" id="grid-toggle-btn" title="Toggle Grid" class="hover:text-[#F4F4F5] p-1 rounded">
+        <i data-lucide="grid" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <div class="w-px h-3.5 bg-[#2E2E32]"></div>
+      <button type="button" id="zoom-btn" class="hover:text-[#F4F4F5] font-mono text-[11px] inline-flex items-center gap-1 pl-0.5">
+        <span id="zoom-label">74%</span>
+        <i data-lucide="chevron-down" class="w-3 h-3 text-[#71717A]" stroke-width="1.5"></i>
+      </button>
+    </div>
+
+    <!-- POPOVER 1: ADD NODE POPOVER (Left Tool Rail "+") -->
+    <div id="add-node-popover" class="hidden fixed left-[72px] top-1/2 -translate-y-1/2 z-40 w-[264px] bg-[#1C1C1E] border border-[#2E2E32] rounded-[12px] p-2.5 flex flex-col gap-2">
+      <div class="h-8 px-2.5 rounded-[8px] bg-[#262629] border border-[#343438] flex items-center gap-2">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-[#71717A] shrink-0" stroke-width="1.5"></i>
+        <input id="add-node-search" type="text" placeholder="Search nodes..." class="w-full bg-transparent border-0 p-0 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:ring-0 focus:outline-none">
+      </div>
+
+      <div id="add-node-cats" class="flex items-center gap-1 overflow-x-auto text-[11px]">
+        <button type="button" data-cat="all" class="cat-pill px-2 py-1 rounded-md bg-[#2E2E32] text-[#F4F4F5] font-medium shrink-0">All</button>
+        <button type="button" data-cat="source" class="cat-pill px-2 py-1 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] shrink-0">Source</button>
+        <button type="button" data-cat="prompt" class="cat-pill px-2 py-1 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] shrink-0">Prompt</button>
+        <button type="button" data-cat="generate" class="cat-pill px-2 py-1 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] shrink-0">Generate</button>
+        <button type="button" data-cat="utilities" class="cat-pill px-2 py-1 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] shrink-0">Utilities</button>
+      </div>
+
+      <div id="add-node-list" class="flex flex-col gap-0.5 text-xs">
+        <button type="button" data-cat="source" data-name="Image Upload" class="add-node-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span class="flex items-center gap-2.5"><i data-lucide="upload" class="w-3.5 h-3.5 text-[#A1A1AA]" stroke-width="1.5"></i><span>Image Upload</span></span>
+          <span class="text-[10px] font-mono text-[#71717A]">IMG</span>
+        </button>
+        <button type="button" data-cat="source" data-name="Tab Scrape" class="add-node-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span class="flex items-center gap-2.5"><i data-lucide="globe" class="w-3.5 h-3.5 text-[#A1A1AA]" stroke-width="1.5"></i><span>Tab Scrape</span></span>
+          <span class="text-[10px] font-mono text-[#71717A]">IMG</span>
+        </button>
+        <button type="button" data-cat="source" data-name="Trends Radar" class="add-node-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span class="flex items-center gap-2.5"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-[#A1A1AA]" stroke-width="1.5"></i><span>Trends Radar</span></span>
+          <span class="text-[10px] font-mono text-[#71717A]">TXT+IMG</span>
+        </button>
+        <button type="button" data-cat="prompt" data-name="Prompt / Studio" class="add-node-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span class="flex items-center gap-2.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#A1A1AA]" stroke-width="1.5"></i><span>Prompt / Studio</span></span>
+          <span class="text-[10px] font-mono text-[#71717A]">TXT</span>
+        </button>
+        <button type="button" data-cat="generate" data-name="Google Flow Generator" class="add-node-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span class="flex items-center gap-2.5"><i data-lucide="image" class="w-3.5 h-3.5 text-[#A1A1AA]" stroke-width="1.5"></i><span>Google Flow Generator</span></span>
+          <span class="text-[10px] font-mono text-[#71717A]">IMG</span>
+        </button>
+        <button type="button" data-cat="utilities" data-name="Image Upscaler" class="add-node-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span class="flex items-center gap-2.5"><i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#A1A1AA]" stroke-width="1.5"></i><span>Image Upscaler</span></span>
+          <span class="text-[10px] font-mono text-[#71717A]">4K</span>
+        </button>
+      </div>
+
+      <div class="pt-1.5 border-t border-[#2A2A2D] px-1 flex items-center justify-between text-[10px] text-[#71717A]">
+        <span>↑↓ Navigate</span>
+        <span>↵ Insert</span>
+      </div>
+    </div>
+
+    <!-- POPOVER 2: MODEL PICKER POPOVER (Inside Google Flow Generator) -->
+    <div id="model-picker-popover" class="hidden fixed z-40 w-[240px] bg-[#1C1C1E] border border-[#2E2E32] rounded-[12px] p-2 flex flex-col gap-1.5" style="left: 724px; top: 580px;">
+      <div class="h-7 px-2 rounded-[7px] bg-[#262629] border border-[#343438] flex items-center gap-2">
+        <i data-lucide="search" class="w-3 h-3 text-[#71717A] shrink-0" stroke-width="1.5"></i>
+        <input id="model-search-input" type="text" placeholder="Search models..." class="w-full bg-transparent border-0 p-0 text-[11px] text-[#F4F4F5] placeholder:text-[#71717A] focus:ring-0 focus:outline-none">
+      </div>
+      <div id="model-list" class="flex flex-col gap-0.5 text-xs">
+        <button type="button" data-model="Auto" class="model-opt w-full flex items-center justify-between px-2 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span>Auto</span>
+        </button>
+        <button type="button" data-model="Nano Banana 2.1" class="model-opt w-full flex items-center justify-between px-2 py-1.5 rounded-[7px] bg-[#262629] text-[#F4F4F5] text-left">
+          <span>Google Nano Banana 2.1</span>
+          <i data-lucide="check" class="w-3.5 h-3.5 text-[#3B82F6]" stroke-width="2"></i>
+        </button>
+        <button type="button" data-model="Nano Banana Pro" class="model-opt w-full flex items-center justify-between px-2 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span>Google Nano Banana Pro</span>
+        </button>
+        <button type="button" data-model="Imagen 4" class="model-opt w-full flex items-center justify-between px-2 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span>Imagen 4</span>
+        </button>
+        <button type="button" data-model="GPT 2.6" class="model-opt w-full flex items-center justify-between px-2 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span>GPT 2.6</span>
+        </button>
+        <button type="button" data-model="Seedream 5.5" class="model-opt w-full flex items-center justify-between px-2 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span>Seedream 5.5</span>
+        </button>
+        <button type="button" data-model="Qwen Image 3.0 Pro" class="model-opt w-full flex items-center justify-between px-2 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+          <span>Qwen Image 3.0 Pro</span>
+        </button>
+      </div>
+      <div class="pt-1 border-t border-[#2A2A2D] px-2 py-1 text-[11px] text-[#71717A] flex items-center justify-between">
+        <span>All models</span>
+        <i data-lucide="chevron-right" class="w-3 h-3" stroke-width="1.5"></i>
+      </div>
+    </div>
+
+    <!-- POPOVER 3: ASPECT RATIO POPOVER (Inside Google Flow Generator) -->
+    <div id="ratio-picker-popover" class="hidden fixed z-40 w-[196px] bg-[#1C1C1E] border border-[#2E2E32] rounded-[12px] p-1.5 flex flex-col gap-0.5 text-xs" style="left: 856px; top: 580px;">
+      <button type="button" data-ratio="Auto" class="ratio-opt w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+        <span class="w-4 h-4 rounded-[3px] border border-dashed border-[#71717A] shrink-0"></span>
+        <span>Auto</span>
+      </button>
+      <button type="button" data-ratio="1:1" class="ratio-opt w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] bg-[#262629] text-[#F4F4F5] text-left">
+        <span class="flex items-center gap-2.5">
+          <span class="w-3.5 h-3.5 rounded-[2px] border border-[#E4E4E7] shrink-0"></span>
+          <span>1:1 Square</span>
+        </span>
+        <i data-lucide="check" class="w-3.5 h-3.5 text-[#3B82F6]" stroke-width="2"></i>
+      </button>
+      <button type="button" data-ratio="16:9" class="ratio-opt w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+        <span class="w-4 h-2.5 rounded-[2px] border border-[#A1A1AA] shrink-0"></span>
+        <span>16:9 Widescreen</span>
+      </button>
+      <button type="button" data-ratio="9:16" class="ratio-opt w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+        <span class="w-2.5 h-4 rounded-[2px] border border-[#A1A1AA] shrink-0"></span>
+        <span>9:16 Social story</span>
+      </button>
+      <button type="button" data-ratio="3:4" class="ratio-opt w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+        <span class="w-3 h-4 rounded-[2px] border border-[#A1A1AA] shrink-0"></span>
+        <span>3:4 Traditional</span>
+      </button>
+      <button type="button" data-ratio="4:3" class="ratio-opt w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7] text-left">
+        <span class="w-4 h-3 rounded-[2px] border border-[#A1A1AA] shrink-0"></span>
+        <span>4:3 Classic</span>
+      </button>
+    </div>
+
+    <!-- POPOVER 4: VIEW OPTIONS POPOVER (Bottom-Right Eye Icon) -->
+    <div id="view-options-popover" class="hidden fixed right-4 bottom-14 z-40 w-[212px] bg-[#1C1C1E] border border-[#2E2E32] rounded-[12px] p-2.5 flex flex-col gap-2.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="text-[#E4E4E7]">Show connections</span>
+        <button type="button" id="toggle-connections-btn" aria-pressed="true" class="w-8 h-[18px] rounded-full bg-[#3B82F6] p-0.5 flex items-center justify-end">
+          <span class="w-3.5 h-3.5 rounded-full bg-[#F4F4F5]"></span>
+        </button>
+      </div>
+      <div class="border-t border-[#2A2A2D] pt-2 flex flex-col gap-1.5">
+        <span class="text-[10px] font-mono uppercase tracking-wider text-[#71717A]">PATH</span>
+        <div class="grid grid-cols-2 gap-1 bg-[#161618] p-1 rounded-[8px] border border-[#2A2A2D]">
+          <button type="button" data-path="bezier" class="path-opt py-1 rounded-[6px] bg-[#262629] text-[#F4F4F5] font-medium">Bezier</button>
+          <button type="button" data-path="palma" class="path-opt py-1 rounded-[6px] text-[#A1A1AA] hover:text-[#F4F4F5]">Palma</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- POPOVER 5: ZOOM MENU POPOVER (Bottom-Right "74% v") -->
+    <div id="zoom-menu-popover" class="hidden fixed right-4 bottom-14 z-40 w-[188px] bg-[#1C1C1E] border border-[#2E2E32] rounded-[12px] p-1.5 flex flex-col gap-0.5 text-xs">
+      <button type="button" data-zoom="in" class="zoom-opt w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7]">
+        <span>Zoom in</span>
+        <span class="font-mono text-[10px] text-[#71717A]">⌘+</span>
+      </button>
+      <button type="button" data-zoom="out" class="zoom-opt w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7]">
+        <span>Zoom out</span>
+        <span class="font-mono text-[10px] text-[#71717A]">⌘-</span>
+      </button>
+      <button type="button" data-zoom="100" class="zoom-opt w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7]">
+        <span>Zoom 100%</span>
+        <span class="font-mono text-[10px] text-[#71717A]">⌘0</span>
+      </button>
+      <button type="button" data-zoom="fit" class="zoom-opt w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7]">
+        <span>Zoom to fit</span>
+        <span class="font-mono text-[10px] text-[#71717A]">D</span>
+      </button>
+      <button type="button" data-zoom="selection" class="zoom-opt w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#262629] text-[#E4E4E7]">
+        <span>Zoom to selection</span>
+        <span class="font-mono text-[10px] text-[#71717A]">F</span>
+      </button>
+    </div>
+
+    <!-- MINIMAP PANEL (Bottom-Right Map Toggle) -->
+    <div id="minimap-panel" class="hidden fixed right-4 bottom-14 z-30 w-[196px] h-[118px] bg-[#1C1C1E] border border-[#2E2E32] rounded-[12px] p-2">
+      <div class="relative w-full h-full bg-[#141414] border border-[#262628] rounded-[8px] overflow-hidden">
+        <div class="absolute bg-[#262629] border border-[#3D3D42] rounded-[2px]" style="left: 14px; top: 8px; width: 20px; height: 34px;"></div>
+        <div class="absolute bg-[#262629] border border-[#3D3D42] rounded-[2px]" style="left: 14px; top: 50px; width: 20px; height: 34px;"></div>
+        <div class="absolute bg-[#262629] border border-[#3D3D42] rounded-[2px]" style="left: 52px; top: 18px; width: 32px; height: 22px;"></div>
+        <div class="absolute bg-[#262629] border border-[#3B82F6] rounded-[2px]" style="left: 94px; top: 32px; width: 44px; height: 40px;"></div>
+        <div class="absolute border border-[#52525B] rounded-[3px]" style="left: 6px; top: 4px; width: 148px; height: 86px;"></div>
+      </div>
+    </div>
+
+    <!-- SOLID TOAST FEEDBACK -->
+    <div id="canvas-toast" class="hidden fixed bottom-14 left-1/2 -translate-x-1/2 z-50 h-8 px-3 rounded-lg bg-[#1C1C1E] border border-[#3B82F6] text-xs text-[#F4F4F5] flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-[#3B82F6]"></span>
+      <span id="canvas-toast-text">Ready</span>
+    </div>
+
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      const popovers = [
+        'add-node-popover',
+        'model-picker-popover',
+        'ratio-picker-popover',
+        'view-options-popover',
+        'zoom-menu-popover',
+      ];
+
+      function closeAllPopovers(exceptId = null) {
+        popovers.forEach((id) => {
+          if (id !== exceptId) {
+            document.getElementById(id)?.classList.add('hidden');
+          }
+        });
+      }
+
+      function togglePopover(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const willOpen = el.classList.contains('hidden');
+        closeAllPopovers();
+        if (willOpen) el.classList.remove('hidden');
+      }
+
+      const toast = document.getElementById('canvas-toast');
+      const toastText = document.getElementById('canvas-toast-text');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+      }
+
+      // Tool rail active state
+      document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
+            b.classList.remove('bg-[#F4F4F5]', 'text-[#141414]');
+            b.classList.add('text-[#A1A1AA]');
+          });
+          btn.classList.add('bg-[#F4F4F5]', 'text-[#141414]');
+          btn.classList.remove('text-[#A1A1AA]');
+        });
+      });
+
+      // Batch stepper (- x1 +)
+      let batch = 1;
+      const batchVal = document.getElementById('batch-val');
+      document.getElementById('batch-dec').addEventListener('click', () => {
+        batch = Math.max(1, batch - 1);
+        batchVal.textContent = 'x' + batch;
+      });
+      document.getElementById('batch-inc').addEventListener('click', () => {
+        batch = Math.min(4, batch + 1);
+        batchVal.textContent = 'x' + batch;
+      });
+
+      // 1. Add Node Popover
+      document.getElementById('rail-add-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePopover('add-node-popover');
+      });
+
+      let activeCat = 'all';
+      const addSearch = document.getElementById('add-node-search');
+      function filterAddNodes() {
+        const q = addSearch.value.trim().toLowerCase();
+        document.querySelectorAll('.add-node-item').forEach((item) => {
+          const matchesCat = activeCat === 'all' || item.dataset.cat === activeCat;
+          const matchesText = item.dataset.name.toLowerCase().includes(q);
+          item.classList.toggle('hidden', !(matchesCat && matchesText));
+        });
+      }
+      addSearch.addEventListener('input', filterAddNodes);
+      document.querySelectorAll('.cat-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeCat = pill.dataset.cat;
+          document.querySelectorAll('.cat-pill').forEach((p) => {
+            p.classList.remove('bg-[#2E2E32]', 'text-[#F4F4F5]', 'font-medium');
+            p.classList.add('text-[#A1A1AA]');
+          });
+          pill.classList.add('bg-[#2E2E32]', 'text-[#F4F4F5]', 'font-medium');
+          pill.classList.remove('text-[#A1A1AA]');
+          filterAddNodes();
+        });
+      });
+      document.querySelectorAll('.add-node-item').forEach((item) => {
+        item.addEventListener('click', () => {
+          closeAllPopovers();
+          showToast('Inserted ' + item.dataset.name);
+        });
+      });
+
+      // 2. Model Picker Popover
+      const modelBtn = document.getElementById('node-model-btn');
+      modelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePopover('model-picker-popover');
+      });
+      document.getElementById('model-search-input').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('.model-opt').forEach((opt) => {
+          opt.classList.toggle('hidden', !opt.textContent.toLowerCase().includes(q));
+        });
+      });
+      document.querySelectorAll('.model-opt').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          modelBtn.querySelector('span').textContent = opt.dataset.model;
+          document.querySelectorAll('.model-opt').forEach((o) => {
+            o.classList.remove('bg-[#262629]', 'text-[#F4F4F5]');
+            o.classList.add('text-[#E4E4E7]');
+            const chk = o.querySelector('[data-lucide="check"]');
+            if (chk) chk.remove();
+          });
+          opt.classList.add('bg-[#262629]', 'text-[#F4F4F5]');
+          closeAllPopovers();
+        });
+      });
+
+      // 3. Aspect Ratio Popover
+      const ratioBtn = document.getElementById('node-ratio-btn');
+      ratioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePopover('ratio-picker-popover');
+      });
+      document.querySelectorAll('.ratio-opt').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          ratioBtn.querySelector('span').textContent = opt.dataset.ratio;
+          closeAllPopovers();
+        });
+      });
+
+      // 4. View Options Popover (Show connections + Bezier / Palma)
+      document.getElementById('view-options-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('minimap-panel').classList.add('hidden');
+        togglePopover('view-options-popover');
+      });
+      const wiresSvg = document.getElementById('wires-svg');
+      const connToggle = document.getElementById('toggle-connections-btn');
+      let connectionsVisible = true;
+      connToggle.addEventListener('click', () => {
+        connectionsVisible = !connectionsVisible;
+        wiresSvg.classList.toggle('hidden', !connectionsVisible);
+        connToggle.classList.toggle('bg-[#3B82F6]', connectionsVisible);
+        connToggle.classList.toggle('bg-[#343438]', !connectionsVisible);
+        connToggle.classList.toggle('justify-end', connectionsVisible);
+        connToggle.classList.toggle('justify-start', !connectionsVisible);
+      });
+
+      const wirePaths = {
+        bezier: {
+          'wire-media1-text': 'M 310 108 C 344 108, 340 174, 374 174',
+          'wire-media2-gen': 'M 310 468 C 485 468, 500 488, 676 488',
+          'wire-text-gen': 'M 698 174 C 740 174, 632 444, 676 444',
+          'wire-preview-quickadd': 'M 1092 294 C 1114 294, 1114 340, 1134 340',
+        },
+        palma: {
+          'wire-media1-text': 'M 310 108 L 342 108 L 342 174 L 374 174',
+          'wire-media2-gen': 'M 310 468 L 492 468 L 492 488 L 676 488',
+          'wire-text-gen': 'M 698 174 L 718 174 L 718 308 L 656 308 L 656 444 L 676 444',
+          'wire-preview-quickadd': 'M 1092 294 L 1114 294 L 1114 340 L 1134 340',
+        },
+      };
+      document.querySelectorAll('.path-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.path;
+          Object.entries(wirePaths[mode]).forEach(([id, d]) => {
+            document.getElementById(id)?.setAttribute('d', d);
+          });
+          document.querySelectorAll('.path-opt').forEach((b) => {
+            b.classList.remove('bg-[#262629]', 'text-[#F4F4F5]', 'font-medium');
+            b.classList.add('text-[#A1A1AA]');
+          });
+          btn.classList.add('bg-[#262629]', 'text-[#F4F4F5]', 'font-medium');
+          btn.classList.remove('text-[#A1A1AA]');
+        });
+      });
+
+      // 5. Zoom Menu + MiniMap Toggle
+      let zoomPct = 74;
+      const zoomLabel = document.getElementById('zoom-label');
+      const nodesWorld = document.getElementById('nodes-world');
+      function applyZoom(pct) {
+        zoomPct = Math.max(25, Math.min(200, pct));
+        zoomLabel.textContent = zoomPct + '%';
+        const scale = zoomPct === 74 ? 1 : zoomPct / 100;
+        nodesWorld.style.transformOrigin = 'center center';
+        nodesWorld.style.transform = `scale(${scale})`;
+      }
+      document.getElementById('zoom-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('minimap-panel').classList.add('hidden');
+        togglePopover('zoom-menu-popover');
+      });
+      document.querySelectorAll('.zoom-opt').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          const act = opt.dataset.zoom;
+          if (act === 'in') applyZoom(zoomPct + 10);
+          else if (act === 'out') applyZoom(zoomPct - 10);
+          else if (act === '100') applyZoom(100);
+          else if (act === 'fit') applyZoom(74);
+          else if (act === 'selection') applyZoom(90);
+          closeAllPopovers();
+        });
+      });
+
+      document.getElementById('minimap-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAllPopovers();
+        document.getElementById('minimap-panel').classList.toggle('hidden');
+      });
+
+      // Grid Toggle
+      const viewport = document.getElementById('canvas-viewport');
+      document.getElementById('grid-toggle-btn').addEventListener('click', () => {
+        viewport.classList.toggle('dot-grid-canvas');
+        viewport.classList.toggle('bg-[#141414]');
+      });
+
+      // Run Pipeline Simulation
+      const statusBadge = document.getElementById('flow-status-badge');
+      function triggerFlowRun() {
+        statusBadge.textContent = 'Running Google Flow...';
+        statusBadge.classList.remove('hidden', 'bg-[#262629]', 'text-[#E4E4E7]');
+        statusBadge.classList.add('bg-[#3B82F6]', 'text-[#F4F4F5]');
+        showToast('Dispatching generateFlowImage...');
+        setTimeout(() => {
+          const ratio = ratioBtn.querySelector('span').textContent;
+          statusBadge.textContent = `Generated 1K • ${ratio}`;
+          statusBadge.classList.remove('bg-[#3B82F6]');
+          statusBadge.classList.add('bg-[#262629]', 'text-[#E4E4E7]');
+        }, 1400);
+      }
+      document.getElementById('node-run-btn').addEventListener('click', triggerFlowRun);
+      document.getElementById('floating-run-btn').addEventListener('click', triggerFlowRun);
+      document.getElementById('run-all-btn').addEventListener('click', triggerFlowRun);
+
+      // Click outside closes popovers
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#add-node-popover, #model-picker-popover, #ratio-picker-popover, #view-options-popover, #zoom-menu-popover')) {
+          closeAllPopovers();
+        }
+      });
+    });
+  </script>
+
+
+</body></html>

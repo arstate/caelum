@@ -1,0 +1,449 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caelum — Nodes Mode (Canvas Controls &amp; Settings)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #141414;
+      color: #F4F4F5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .dot-grid-canvas {
+      background-color: #141414;
+      background-image: radial-gradient(#262626 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+    .surface-toolbar {
+      background-color: #1A1A1C;
+      border: 1px solid #2A2A2D;
+    }
+    .surface-panel {
+      background-color: #1A1A1C;
+      border: 1px solid #2D2D31;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body class="h-[1024px] w-screen flex flex-col select-none" data-stitch-vh="h-[1024px]===h-screen">
+
+  <!-- 1. UNIFIED TOP APPLICATION BAR (56px) -->
+  <header class="h-[56px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] bg-[#0A0809] flex items-center justify-between gap-4 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center overflow-hidden shrink-0">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNhdENsb3NlR3JhZCIgeDE9IjEwJSIgeTE9IjEwJSIgeDI9IjkwJSIgeTI9IjkwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRkI4NzgiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjRkY3QTFBIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRjAwNTUiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgoKICAgIDxtYXNrIGlkPSJjYXRDbG9zZUV5ZXMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0id2hpdGUiIC8+CiAgICAgIDwhLS0gQmlnIExlZnQgRXllIChPcGVuKSAtLT4KICAgICAgPGVsbGlwc2UgY3g9IjE2NCIgY3k9IjMwNCIgcng9IjQ0IiByeT0iNTAiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8IS0tIEJpZyBSaWdodCBFeWUgKEhhcHB5IFdpbmspIC0tPgogICAgICA8cGF0aCBkPSJNIDI5MiAzMTYgUSAzNDYgMjU0IDQwMCAzMTYiCiAgICAgICAgICAgIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICAgIDwvbWFzaz4KICA8L2RlZnM+CgogIDwhLS0gQ2xvc2UtdXAgTWluaW1hbCBDYXQgRWFycyArIEV5ZXMgU2lsaG91ZXR0ZSAtLT4KICA8cGF0aCBkPSIKICAgIE0gMjggMjkyCiAgICBDIDIwIDIwMiwgMzAgNzgsIDY2IDU2CiAgICBDIDEwMCAzNiwgMTUyIDk0LCAxOTIgMTM4CiAgICBDIDIzNCAxMjYsIDI3OCAxMjYsIDMyMCAxMzgKICAgIEMgMzYwIDk0LCA0MTIgMzYsIDQ0NiA1NgogICAgQyA0ODIgNzgsIDQ5MiAyMDIsIDQ4NCAyOTIKICAgIEMgNDkyIDM2OCwgNDY0IDQzMiwgMzk2IDQ1MAogICAgQyAzNDAgNDY0LCAxNzIgNDY0LCAxMTYgNDUwCiAgICBDIDQ4IDQzMiwgMjAgMzY4LCAyOCAyOTIKICAgIFoiCiAgICBmaWxsPSJ1cmwoI2NhdENsb3NlR3JhZCkiCiAgICBtYXNrPSJ1cmwoI2NhdENsb3NlRXllcykiIC8+CgogIDwhLS0gQm9sZCBDcmlzcCBDYXRjaGxpZ2h0IG9uIE9wZW4gRXllIC0tPgogIDxjaXJjbGUgY3g9IjE0OCIgY3k9IjI4MiIgcj0iMTUiIGZpbGw9IiNFRkY4RkYiIC8+Cjwvc3ZnPgo=" alt="Caelum Logo" class="w-6 h-6 object-contain">
+      </div>
+      <span class="text-[16px] font-semibold tracking-tight text-[#EFF8FF]">Caelum</span>
+      <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-mono text-[#9E969A] tabular-nums">v2.2</span>
+    </div>
+
+    <nav aria-label="Workspace Mode" class="hidden md:flex items-center p-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] gap-1">
+      <button type="button" class="px-4 py-1 rounded-full bg-[#FF7A1A] text-[#0A0809] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="network" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+        <span>Nodes</span>
+      </button>
+      <button type="button" class="px-4 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="aperture" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Studio Mode</span>
+      </button>
+    </nav>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="zap" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="1.75"></i>
+        <span>Run</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="workflow" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Flows</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="history" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Runs</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="share-2" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Share</span>
+      </button>
+      <button type="button" title="Collapse to Side Panel" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="panel-right-close" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Side Panel</span>
+      </button>
+      <button type="button" title="Settings" class="w-8 h-8 rounded-[10px] bg-[#26262C] border border-[#FF7A1A]/50 text-[#F4F4F5] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4 text-[#FF7A1A]" stroke-width="1.75"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. INFINITE DOT-GRID WORKSPACE -->
+  <main class="relative flex-1 w-full dot-grid-canvas overflow-hidden">
+
+    <!-- LEFT FLOATING VERTICAL TOOL RAIL -->
+    <aside aria-label="Canvas Tools" class="absolute left-4 top-1/2 -translate-y-1/2 w-[44px] py-2 surface-toolbar rounded-full flex flex-col items-center gap-1.5 z-30">
+      <button type="button" title="Add Node (N)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="plus" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Select (V)" class="w-8 h-8 rounded-full bg-[#F4F4F5] text-[#141414] flex items-center justify-center">
+        <i data-lucide="mouse-pointer-2" class="w-4 h-4" stroke-width="1.75"></i>
+      </button>
+      <button type="button" title="Pan (H)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="hand" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Cut Wire (X)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="scissors" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Frame (F)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="frame" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Comment (C)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="message-square" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <div class="w-5 h-px bg-[#2A2A2D] my-0.5"></div>
+      <button type="button" title="Undo" class="w-8 h-8 rounded-full text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="undo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Redo" class="w-8 h-8 rounded-full text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="redo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Canvas Settings" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+    </aside>
+
+    <!-- 3. CANVAS RIGHT-CLICK CONTEXT MENU (Top-Left) -->
+    <section aria-label="Canvas Context Menu" class="absolute left-[72px] top-[24px] w-[224px] surface-panel p-2 z-20">
+      <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#94949E]">Canvas Menu</div>
+      <div class="space-y-0.5 text-[11px]">
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="plus" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Add node</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">N</kbd>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Paste</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⌘V</kbd>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="box-select" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Select all</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⌘A</kbd>
+        </button>
+        <div class="my-1 border-t border-[#27272B]"></div>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] bg-[#25252B] text-[#F4F4F5] font-medium">
+          <span class="flex items-center gap-2"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#FF7A1A]"></i> Tidy up / Auto-layout</span>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="maximize" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Zoom to fit</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⇧1</kbd>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Reset view</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⌘0</kbd>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. NODE RIGHT-CLICK CONTEXT MENU -->
+    <section aria-label="Node Context Menu" class="absolute left-[312px] top-[24px] w-[236px] surface-panel p-2 z-20">
+      <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#94949E]">Node Actions · Flow #1</div>
+      <div class="space-y-0.5 text-[11px]">
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] bg-[#25252B] text-[#F4F4F5] font-medium">
+          <span class="flex items-center gap-2"><i data-lucide="play" class="w-3.5 h-3.5 text-[#FF7A1A]"></i> Run node</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⌘↵</kbd>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Prompt editor</span>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="git-branch-plus" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Add connected node</span>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="unlink" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Disconnect all wires</span>
+        </button>
+        <div class="my-1 border-t border-[#27272B]"></div>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="copy" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Duplicate</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⌘D</kbd>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span class="flex items-center gap-2"><i data-lucide="bookmark-plus" class="w-3.5 h-3.5 text-[#A1A1AA]"></i> Save to Flows</span>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#2D1A1E] text-[#FB7185]">
+          <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete</span>
+          <kbd class="text-[10px] font-mono text-[#FB7185]">⌫</kbd>
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. NODES SETTINGS MODAL (Center-Right, Tabbed) -->
+    <section aria-label="Nodes Settings Modal" class="absolute left-[568px] top-[24px] w-[688px] h-[460px] surface-panel flex flex-col overflow-hidden z-20">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-[#27272B] bg-[#161618] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-[8px] bg-[#242428] border border-[#343438] flex items-center justify-center text-[#FF7A1A]">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          </div>
+          <div>
+            <h2 class="text-[13px] font-semibold text-[#F4F4F5] leading-tight">Caelum Nodes Settings</h2>
+            <p class="text-[11px] text-[#94949E]">Workspace preferences, canvas wiring, Flow APIs &amp; keyboard shortcuts</p>
+          </div>
+        </div>
+        <button type="button" title="Close" class="w-7 h-7 rounded-[8px] bg-[#242428] text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body: Sidebar Tabs + Content -->
+      <div class="flex-1 flex overflow-hidden">
+        <!-- Left Tabs -->
+        <div class="w-[172px] p-3 border-r border-[#27272B] bg-[#161618] space-y-1 text-[12px]">
+          <button type="button" data-stab="general" class="stab-btn w-full flex items-center gap-2 px-3 py-2 rounded-[8px] bg-[#26262C] text-[#F4F4F5] font-medium text-left">
+            <i data-lucide="sliders" class="w-3.5 h-3.5 text-[#FF7A1A]"></i>
+            <span>General</span>
+          </button>
+          <button type="button" data-stab="canvas" class="stab-btn w-full flex items-center gap-2 px-3 py-2 rounded-[8px] text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#222226] text-left">
+            <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+            <span>Canvas</span>
+          </button>
+          <button type="button" data-stab="api" class="stab-btn w-full flex items-center gap-2 px-3 py-2 rounded-[8px] text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#222226] text-left">
+            <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+            <span>API &amp; Models</span>
+          </button>
+          <button type="button" data-stab="shortcuts" class="stab-btn w-full flex items-center gap-2 px-3 py-2 rounded-[8px] text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#222226] text-left">
+            <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
+            <span>Shortcuts</span>
+          </button>
+        </div>
+
+        <!-- Right Panel Content -->
+        <div class="flex-1 p-5 overflow-y-auto space-y-4">
+          <div id="stab-general" class="stab-panel space-y-3.5">
+            <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34]">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Default Export Folder</div>
+                <div class="text-[10px] font-mono text-[#94949E]">Downloads/Caelum_Exports/</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-[7px] bg-[#2A2A30] text-[11px] text-[#F4F4F5]">Change</span>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34]">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Auto-Save Flow Snapshots</div>
+                <div class="text-[10px] text-[#94949E]">Save node graph state every 30 seconds</div>
+              </div>
+              <span class="w-9 h-5 rounded-full bg-[#FF7A1A] flex items-center justify-end p-0.5"><span class="w-4 h-4 rounded-full bg-[#0A0809]"></span></span>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34]">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Adobe Stock Auto-Tagging</div>
+                <div class="text-[10px] text-[#94949E]">Generate 35 commercial keywords on every Flow finish</div>
+              </div>
+              <span class="w-9 h-5 rounded-full bg-[#FF7A1A] flex items-center justify-end p-0.5"><span class="w-4 h-4 rounded-full bg-[#0A0809]"></span></span>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34]">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Google Flow Worker</div>
+                <div class="text-[10px] text-[#34D399]">Connected · bg_flow.js active</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-[7px] bg-[#152B23] text-[10px] font-mono text-[#34D399]">Healthy</span>
+            </div>
+          </div>
+
+          <div id="stab-canvas" class="stab-panel hidden space-y-3">
+            <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34]">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Snap Nodes to 24px Dot-Grid</div>
+                <div class="text-[10px] text-[#94949E]">Align cards cleanly during drag</div>
+              </div>
+              <span class="w-9 h-5 rounded-full bg-[#3B82F6] flex items-center justify-end p-0.5"><span class="w-4 h-4 rounded-full bg-[#F4F4F5]"></span></span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34]">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Wire Routing Style</div>
+                <div class="text-[10px] text-[#94949E]">Bezier curves or Palma stepped lines</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-[7px] bg-[#2A2A30] text-[11px] font-mono text-[#F4F4F5]">Bezier</span>
+            </div>
+          </div>
+
+          <div id="stab-api" class="stab-panel hidden space-y-3">
+            <div class="p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34] flex items-center justify-between">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Default Image Model</div>
+                <div class="text-[10px] text-[#94949E]">Google Flow Image Generator</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-[7px] bg-[#1E2538] text-[11px] font-mono text-[#60A5FA]">Nano Banana 2</span>
+            </div>
+            <div class="p-3 rounded-[10px] bg-[#222226] border border-[#2E2E34] flex items-center justify-between">
+              <div>
+                <div class="text-[12px] font-medium text-[#F4F4F5]">Default Video Model</div>
+                <div class="text-[10px] text-[#94949E]">Google Flow Video Generator</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-[7px] bg-[#152B23] text-[11px] font-mono text-[#34D399]">Veo 3.1</span>
+            </div>
+          </div>
+
+          <div id="stab-shortcuts" class="stab-panel hidden grid grid-cols-2 gap-2 text-[11px]">
+            <div class="flex items-center justify-between p-2.5 rounded-[8px] bg-[#222226] border border-[#2E2E34]"><span class="text-[#D4D4D8]">Add Node</span><kbd class="font-mono text-[#F4F4F5]">N</kbd></div>
+            <div class="flex items-center justify-between p-2.5 rounded-[8px] bg-[#222226] border border-[#2E2E34]"><span class="text-[#D4D4D8]">Run Selected</span><kbd class="font-mono text-[#F4F4F5]">⌘↵</kbd></div>
+            <div class="flex items-center justify-between p-2.5 rounded-[8px] bg-[#222226] border border-[#2E2E34]"><span class="text-[#D4D4D8]">Cut Wire</span><kbd class="font-mono text-[#F4F4F5]">X</kbd></div>
+            <div class="flex items-center justify-between p-2.5 rounded-[8px] bg-[#222226] border border-[#2E2E34]"><span class="text-[#D4D4D8]">Group Frame</span><kbd class="font-mono text-[#F4F4F5]">F</kbd></div>
+            <div class="flex items-center justify-between p-2.5 rounded-[8px] bg-[#222226] border border-[#2E2E34]"><span class="text-[#D4D4D8]">Comment Pin</span><kbd class="font-mono text-[#F4F4F5]">C</kbd></div>
+            <div class="flex items-center justify-between p-2.5 rounded-[8px] bg-[#222226] border border-[#2E2E34]"><span class="text-[#D4D4D8]">Zoom to Fit</span><kbd class="font-mono text-[#F4F4F5]">⇧1</kbd></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. BOTTOM-LEFT: PAGE SWITCHER POPOVER (above Page 1 button) -->
+    <section aria-label="Page Switcher Popover" class="absolute left-4 bottom-14 w-[224px] surface-panel p-2 z-20 space-y-1">
+      <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#94949E]">Pages</div>
+      <div class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] bg-[#25252B] text-[11px] font-medium text-[#F4F4F5]">
+        <span>Page 1 · Watch Flow</span>
+        <i data-lucide="check" class="w-3.5 h-3.5 text-[#FF7A1A]"></i>
+      </div>
+      <div class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-[#222226] text-[11px] text-[#D4D4D8]">
+        <span>Page 2 · Trends Batch</span>
+        <span class="text-[10px] font-mono text-[#94949E]">6 nodes</span>
+      </div>
+      <div class="pt-1 border-t border-[#27272B]">
+        <button type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] hover:bg-[#25252B] text-[11px] font-medium text-[#60A5FA]">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>New Page</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 7. BOTTOM-RIGHT POPOVERS (View Options + MiniMap Open + Zoom Menu) -->
+    <div class="absolute right-4 bottom-14 flex items-end gap-3 z-20">
+      <!-- View Options Popover -->
+      <section aria-label="View Options Popover" class="w-[216px] surface-panel p-3 space-y-2.5">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#94949E]">View Options</div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-[#F4F4F5]">Show connections</span>
+          <span class="w-8 h-4 rounded-full bg-[#3B82F6] flex items-center justify-end p-0.5"><span class="w-3 h-3 rounded-full bg-[#F4F4F5]"></span></span>
+        </div>
+        <div class="space-y-1">
+          <div class="text-[10px] text-[#94949E]">Connection Style</div>
+          <div class="grid grid-cols-2 gap-1 p-0.5 rounded-[8px] bg-[#141416] border border-[#2C2C32]">
+            <button type="button" class="wire-style-btn py-1 rounded-[6px] bg-[#26262C] text-[10px] font-semibold text-[#F4F4F5]">Bezier</button>
+            <button type="button" class="wire-style-btn py-1 rounded-[6px] text-[10px] font-medium text-[#94949E] hover:text-[#F4F4F5]">Palma</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-[#F4F4F5]">Show dot-grid</span>
+          <span class="w-8 h-4 rounded-full bg-[#3B82F6] flex items-center justify-end p-0.5"><span class="w-3 h-3 rounded-full bg-[#F4F4F5]"></span></span>
+        </div>
+      </section>
+
+      <!-- MiniMap Open -->
+      <section aria-label="Canvas MiniMap" class="w-[220px] h-[142px] surface-panel p-2.5 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-[10px] text-[#94949E]">
+          <span class="font-semibold uppercase tracking-wider">MiniMap</span>
+          <span class="font-mono">8 Nodes</span>
+        </div>
+        <div class="relative flex-1 mt-1.5 rounded-[8px] bg-[#131315] border border-[#27272B] overflow-hidden">
+          <!-- Miniature schematic nodes -->
+          <div class="absolute left-3 top-3 w-8 h-6 rounded-[3px] bg-[#2E2E36]"></div>
+          <div class="absolute left-3 top-11 w-8 h-6 rounded-[3px] bg-[#2E2E36]"></div>
+          <div class="absolute left-16 top-5 w-11 h-8 rounded-[3px] bg-[#3B82F6]/40 border border-[#3B82F6]"></div>
+          <div class="absolute left-32 top-6 w-10 h-10 rounded-[3px] bg-[#FF7A1A]/35 border border-[#FF7A1A]"></div>
+          <!-- Active Viewport Frame -->
+          <div class="absolute left-2 top-2 right-6 bottom-2 rounded-[4px] border border-[#60A5FA]/80"></div>
+        </div>
+      </section>
+
+      <!-- Zoom Popover -->
+      <section aria-label="Zoom Popover" class="w-[168px] surface-panel p-2 space-y-0.5 text-[11px]">
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span>Zoom in</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⌘+</kbd>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span>Zoom out</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⌘-</kbd>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#25252B] text-[#F4F4F5]">
+          <span>Zoom to fit</span>
+          <kbd class="text-[10px] font-mono text-[#94949E]">⇧1</kbd>
+        </button>
+        <div class="my-1 border-t border-[#27272B]"></div>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] bg-[#25252B] text-[#F4F4F5] font-mono">
+          <span>100%</span>
+          <i data-lucide="check" class="w-3 h-3 text-[#FF7A1A]"></i>
+        </button>
+        <button type="button" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] hover:bg-[#25252B] text-[#D4D4D8] font-mono">
+          <span>50%</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- 8. BOTTOM BAR TRIGGERS -->
+    <div class="absolute left-4 bottom-4 z-30">
+      <button type="button" class="h-8 px-3 rounded-[10px] bg-[#26262C] border border-[#3B82F6] text-[12px] font-medium text-[#F4F4F5] inline-flex items-center gap-2">
+        <span>Page 1</span>
+        <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-[#94949E]" stroke-width="1.75"></i>
+      </button>
+    </div>
+
+    <div class="absolute right-4 bottom-4 flex items-center gap-1.5 z-30">
+      <button type="button" title="View Options" class="h-8 w-8 rounded-[10px] bg-[#26262C] border border-[#3B82F6] text-[#F4F4F5] flex items-center justify-center">
+        <i data-lucide="eye" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="MiniMap" class="h-8 w-8 rounded-[10px] bg-[#26262C] border border-[#3B82F6] text-[#F4F4F5] flex items-center justify-center">
+        <i data-lucide="map" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#26262C] border border-[#3B82F6] text-[11px] font-mono text-[#F4F4F5] inline-flex items-center gap-1.5">
+        <span>100%</span>
+        <i data-lucide="chevron-up" class="w-3 h-3 text-[#94949E]" stroke-width="1.75"></i>
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    document.querySelectorAll('.stab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.stab;
+        document.querySelectorAll('.stab-btn').forEach(b => {
+          b.className = 'stab-btn w-full flex items-center gap-2 px-3 py-2 rounded-[8px] text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#222226] text-left';
+        });
+        btn.className = 'stab-btn w-full flex items-center gap-2 px-3 py-2 rounded-[8px] bg-[#26262C] text-[#F4F4F5] font-medium text-left';
+        document.querySelectorAll('.stab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('stab-' + target)?.classList.remove('hidden');
+      });
+    });
+
+    document.querySelectorAll('.wire-style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.wire-style-btn').forEach(b => {
+          b.className = 'wire-style-btn py-1 rounded-[6px] text-[10px] font-medium text-[#94949E] hover:text-[#F4F4F5]';
+        });
+        btn.className = 'wire-style-btn py-1 rounded-[6px] bg-[#26262C] text-[10px] font-semibold text-[#F4F4F5]';
+      });
+    });
+  </script>
+
+
+</body></html>

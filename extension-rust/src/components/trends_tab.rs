@@ -287,302 +287,310 @@ pub fn TrendsTab(state: AppState) -> impl IntoView {
     };
 
     view! {
-        <section class="tab-panel tab-panel-enter">
-            <section class="surface-card-glow glass-card" aria-label="Realtime Trends">
-                <div class="card-header">
-                    <div class="title-with-icon">
-                        <svg class="crimson-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
-                            <path d="m19 9-5 5-4-4-3 3"></path>
-                        </svg>
-                        <h2 class="card-title">"Realtime Trends"</h2>
-                    </div>
-                    <button
-                        type="button"
-                        class=move || if state.busy_source.get() == Some("trends") { "tactile shiny-btn btn-glow-glass btn-sm-pill is-loading" } else { "tactile shiny-btn btn-glow-glass btn-sm-pill" }
-                        disabled=move || state.is_busy.get()
-                        on:click=move |_| run_harvest()
-                    >
-                        <svg
-                            class="accent-icon"
-                            width="13"
-                            height="13"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.85"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
+        <section class="tab-panel tab-panel-enter desktop-split">
+            <aside class="desktop-left-rail">
+                <section class="surface-card-glow glass-card" aria-label="Realtime Trends">
+                    <div class="card-header">
+                        <div class="title-with-icon">
+                            <svg class="crimson-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+                                <path d="m19 9-5 5-4-4-3 3"></path>
+                            </svg>
+                            <h2 class="card-title">"Realtime Trends"</h2>
+                        </div>
+                        <button
+                            type="button"
+                            class=move || if state.busy_source.get() == Some("trends") { "tactile shiny-btn btn-glow-glass btn-sm-pill is-loading" } else { "tactile shiny-btn btn-glow-glass btn-sm-pill" }
+                            disabled=move || state.is_busy.get()
+                            on:click=move |_| run_harvest()
                         >
-                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                            <path d="M3 3v5h5"></path>
-                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
-                            <path d="M16 16h5v5"></path>
-                        </svg>
-                        <span>{move || if state.busy_source.get() == Some("trends") { "Fetching..." } else { "Fetch Trends" }}</span>
-                    </button>
-                </div>
+                            <svg
+                                class="accent-icon"
+                                width="13"
+                                height="13"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.85"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                                <path d="M16 16h5v5"></path>
+                            </svg>
+                            <span>{move || if state.busy_source.get() == Some("trends") { "Fetching..." } else { "Fetch Trends" }}</span>
+                        </button>
+                    </div>
 
-                <div class="field-group">
-                    <span class="field-label">"Search Keyword (Optional)"</span>
-                    <input
-                        type="text"
-                        class="input"
-                        node_ref=kw_input_ref
-                        placeholder="Leave blank for trending, or e.g. neon cyberpunk..."
-                        prop:value=move || state.trend_keyword.get()
-                        on:input=move |ev| state.trend_keyword.set(event_target_value(&ev))
-                        on:keydown=move |ev| {
-                            if ev.key() == "Enter" {
-                                ev.prevent_default();
-                                run_harvest();
+                    <div class="field-group">
+                        <span class="field-label">"Search Keyword (Optional)"</span>
+                        <input
+                            type="text"
+                            class="input"
+                            node_ref=kw_input_ref
+                            placeholder="Leave blank for trending, or e.g. neon cyberpunk..."
+                            prop:value=move || state.trend_keyword.get()
+                            on:input=move |ev| state.trend_keyword.set(event_target_value(&ev))
+                            on:keydown=move |ev| {
+                                if ev.key() == "Enter" {
+                                    ev.prevent_default();
+                                    run_harvest();
+                                }
                             }
-                        }
-                    />
-                </div>
+                        />
+                    </div>
 
-                <div class="row-2">
-                    <div class="field-group">
-                        <span class="field-label">"Platform"</span>
-                        <MorphDropdown
-                            options=PLATFORM_OPTIONS
-                            value=state.trend_platform.into()
-                            on_change=Callback::new(move |val| state.trend_platform.set(val))
-                            compact=true
-                            aria_label="Select trend platform"
-                        />
+                    <div class="row-2">
+                        <div class="field-group">
+                            <span class="field-label">"Platform"</span>
+                            <MorphDropdown
+                                options=PLATFORM_OPTIONS
+                                value=state.trend_platform.into()
+                                on_change=Callback::new(move |val| state.trend_platform.set(val))
+                                compact=true
+                                aria_label="Select trend platform"
+                            />
+                        </div>
+                        <div class="field-group">
+                            <span class="field-label">"Region"</span>
+                            <MorphDropdown
+                                options=REGION_OPTIONS
+                                value=state.trend_region.into()
+                                on_change=Callback::new(move |val| state.trend_region.set(val))
+                                compact=true
+                                aria_label="Select trend region"
+                            />
+                        </div>
                     </div>
-                    <div class="field-group">
-                        <span class="field-label">"Region"</span>
-                        <MorphDropdown
-                            options=REGION_OPTIONS
-                            value=state.trend_region.into()
-                            on_change=Callback::new(move |val| state.trend_region.set(val))
-                            compact=true
-                            aria_label="Select trend region"
-                        />
-                    </div>
-                </div>
 
-                <div class="row-2">
-                    <div class="field-group">
-                        <span class="field-label">"Asset"</span>
-                        <MorphDropdown
-                            options=ASSET_OPTIONS
-                            value=state.trend_asset_type.into()
-                            on_change=Callback::new(move |val| state.trend_asset_type.set(val))
-                            compact=true
-                            aria_label="Select asset type"
-                        />
+                    <div class="row-2">
+                        <div class="field-group">
+                            <span class="field-label">"Asset"</span>
+                            <MorphDropdown
+                                options=ASSET_OPTIONS
+                                value=state.trend_asset_type.into()
+                                on_change=Callback::new(move |val| state.trend_asset_type.set(val))
+                                compact=true
+                                aria_label="Select asset type"
+                            />
+                        </div>
+                        <div class="field-group">
+                            <span class="field-label">"Sort By"</span>
+                            <MorphDropdown
+                                options=SORT_OPTIONS
+                                value=state.trend_sort.into()
+                                on_change=Callback::new(move |val| state.trend_sort.set(val))
+                                compact=true
+                                aria_label="Select sort order"
+                            />
+                        </div>
                     </div>
-                    <div class="field-group">
-                        <span class="field-label">"Sort By"</span>
-                        <MorphDropdown
-                            options=SORT_OPTIONS
-                            value=state.trend_sort.into()
-                            on_change=Callback::new(move |val| state.trend_sort.set(val))
-                            compact=true
-                            aria_label="Select sort order"
-                        />
-                    </div>
-                </div>
 
-                <div class="row-2">
-                    <div class="field-group">
-                        <span class="field-label">"Top"</span>
-                        <MorphDropdown
-                            options=LIMIT_OPTIONS
-                            value=state.trend_limit.into()
-                            on_change=Callback::new(move |val| state.trend_limit.set(val))
-                            compact=true
-                            aria_label="Select top result limit"
-                        />
-                    </div>
-                    <div class="field-group">
-                        <span class="field-label">"Browser"</span>
-                        <label class="meta-toggle-pill">
-                            <span class="meta-toggle-left">
-                                <span class="meta-toggle-title">"Keep Tab"</span>
-                            </span>
-                            <span class="meta-toggle-right">
-                                <span class="mono-xs muted">
-                                    {move || if state.trend_keep_open.get() { "ON" } else { "OFF" }}
+                    <div class="row-2">
+                        <div class="field-group">
+                            <span class="field-label">"Top"</span>
+                            <MorphDropdown
+                                options=LIMIT_OPTIONS
+                                value=state.trend_limit.into()
+                                on_change=Callback::new(move |val| state.trend_limit.set(val))
+                                compact=true
+                                aria_label="Select top result limit"
+                            />
+                        </div>
+                        <div class="field-group">
+                            <span class="field-label">"Browser"</span>
+                            <label class="meta-toggle-pill">
+                                <span class="meta-toggle-left">
+                                    <span class="meta-toggle-title">"Keep Tab"</span>
                                 </span>
-                                <input
-                                    type="checkbox"
-                                    class="pill-check"
-                                    prop:checked=move || state.trend_keep_open.get()
-                                    on:change=move |ev| {
-                                        let checked = event_target_checked(&ev);
-                                        state.trend_keep_open.set(checked);
-                                        if !checked {
-                                            spawn_local(async move {
-                                                let _ = close_trends_tabs().await;
-                                            });
+                                <span class="meta-toggle-right">
+                                    <span class="mono-xs muted">
+                                        {move || if state.trend_keep_open.get() { "ON" } else { "OFF" }}
+                                    </span>
+                                    <input
+                                        type="checkbox"
+                                        class="pill-check"
+                                        prop:checked=move || state.trend_keep_open.get()
+                                        on:change=move |ev| {
+                                            let checked = event_target_checked(&ev);
+                                            state.trend_keep_open.set(checked);
+                                            if !checked {
+                                                spawn_local(async move {
+                                                    let _ = close_trends_tabs().await;
+                                                });
+                                            }
                                         }
-                                    }
-                                />
-                            </span>
-                        </label>
+                                    />
+                                </span>
+                            </label>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            </aside>
 
-            {move || {
-                let active_filter = state.trend_asset_type.get();
-                let active_plat = state.trend_platform.get();
-                let filtered: Vec<TrendItem> = state.trends.get()
-                    .into_iter()
-                    .filter(|item| {
-                        let type_ok = active_filter == "all"
-                            || item.asset_type.is_empty()
-                            || item.asset_type == active_filter;
-                        let plat_ok = active_plat == "all"
-                            || item.platform.is_empty()
-                            || item.platform == active_plat;
-                        type_ok && plat_ok
-                    })
-                    .collect();
+            <section class="desktop-right-stage" aria-label="Trending signals catalog">
+                {move || {
+                    let active_filter = state.trend_asset_type.get();
+                    let active_plat = state.trend_platform.get();
+                    let filtered: Vec<TrendItem> = state.trends.get()
+                        .into_iter()
+                        .filter(|item| {
+                            let type_ok = active_filter == "all"
+                                || item.asset_type.is_empty()
+                                || item.asset_type == active_filter;
+                            let plat_ok = active_plat == "all"
+                                || item.platform.is_empty()
+                                || item.platform == active_plat;
+                            type_ok && plat_ok
+                        })
+                        .collect();
 
-                if filtered.is_empty() {
-                    view! {
-                        <section class="surface-card-glow glass-card">
-                            <div class="empty-state">
-                                {if state.trends.with(|t| t.is_empty()) {
-                                    "No trends loaded yet. Click Fetch Trends."
-                                } else {
-                                    "No trends match the selected asset filter."
-                                }}
+                    if filtered.is_empty() {
+                        view! {
+                            <section class="surface-card-glow glass-card desktop-empty-stage">
+                                <div class="empty-state">
+                                    {if state.trends.with(|t| t.is_empty()) {
+                                        "No trends loaded yet. Click Fetch Trends."
+                                    } else {
+                                        "No trends match the selected asset filter."
+                                    }}
+                                </div>
+                            </section>
+                        }.into_any()
+                    } else {
+                        view! {
+                            <div class="card-header desktop-stage-header">
+                                <h2 class="card-title tabular-nums">{format!("Trending Signals ({})", filtered.len())}</h2>
+                                <span class="mono-xs muted">{platform_short(&active_plat)}</span>
                             </div>
-                        </section>
-                    }.into_any()
-                } else {
-                    view! {
-                        <div class="trend-feed">
-                            {filtered.into_iter().enumerate().map(|(idx, item)| {
-                                let item_studio = item.clone();
-                                let term_magic = item.term.clone();
-                                let item_url = item.url.clone();
-                                let has_url = !item_url.is_empty();
-                                let has_thumb = !item.thumb_url.is_empty();
-                                let thumb = item.thumb_url.clone();
-                                let thumb_alt = item.term.clone();
-                                let img_failed = RwSignal::new(false);
-                                let plat = platform_short(&item.platform);
-                                let badge = asset_type_badge(&item.asset_type);
-                                let (metric_text, highlight) = metric_summary(&item);
-                                let rank = idx + 1;
-                                let is_top = rank == 1;
-                                let badge_class = match item.asset_type.as_str() {
-                                    "vector" | "illust" => "trend-type-pill warm",
-                                    "video" => "trend-type-pill crimson",
-                                    _ => "trend-type-pill ice",
-                                };
+                            <div class="trend-feed">
+                                {filtered.into_iter().enumerate().map(|(idx, item)| {
+                                    let item_studio = item.clone();
+                                    let term_magic = item.term.clone();
+                                    let item_url = item.url.clone();
+                                    let has_url = !item_url.is_empty();
+                                    let has_thumb = !item.thumb_url.is_empty();
+                                    let thumb = item.thumb_url.clone();
+                                    let thumb_alt = item.term.clone();
+                                    let img_failed = RwSignal::new(false);
+                                    let plat = platform_short(&item.platform);
+                                    let badge = asset_type_badge(&item.asset_type);
+                                    let (metric_text, highlight) = metric_summary(&item);
+                                    let rank = idx + 1;
+                                    let is_top = rank == 1;
+                                    let badge_class = match item.asset_type.as_str() {
+                                        "vector" | "illust" => "trend-type-pill warm",
+                                        "video" => "trend-type-pill crimson",
+                                        _ => "trend-type-pill ice",
+                                    };
 
-                                view! {
-                                    <article class="trend-card trend-hero trend-row-glass">
-                                        <div class="trend-hero-media">
-                                            {move || if has_thumb && !img_failed.get() {
-                                                view! {
-                                                    <img
-                                                        src=thumb.clone()
-                                                        alt=thumb_alt.clone()
-                                                        referrerpolicy="no-referrer"
-                                                        decoding="async"
-                                                        class="trend-hero-img"
-                                                        on:error=move |_| img_failed.set(true)
-                                                    />
-                                                }.into_any()
-                                            } else {
-                                                view! {
-                                                    <div class="trend-hero-placeholder">
-                                                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                                            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-                                                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                                            <path d="m21 15-5-5L5 21"></path>
-                                                        </svg>
-                                                    </div>
-                                                }.into_any()
-                                            }}
-                                            <div class="trend-hero-scrim"></div>
-                                            <span class=if is_top { "trend-rank-badge rank-top tabular-nums" } else { "trend-rank-badge tabular-nums" }>{rank}</span>
-                                            <span class=if highlight { "trend-hero-metric highlight tabular-nums" } else { "trend-hero-metric tabular-nums" }>
-                                                {metric_text.clone()}
-                                            </span>
-                                            <div class="trend-action-cluster">
-                                                <button
-                                                    type="button"
-                                                    class="tactile trend-action-btn"
-                                                    title="Send thumbnail to Studio"
-                                                    aria-label="Send to Studio"
-                                                    on:click=move |_| send_to_studio(item_studio.clone())
-                                                >
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                        <rect width="7" height="7" x="3" y="3" rx="1"></rect>
-                                                        <rect width="7" height="7" x="14" y="3" rx="1"></rect>
-                                                        <rect width="7" height="7" x="14" y="14" rx="1"></rect>
-                                                        <rect width="7" height="7" x="3" y="14" rx="1"></rect>
-                                                    </svg>
-                                                    <span class="trend-action-label">"Studio"</span>
-                                                </button>
-                                                <span class="trend-action-divider" aria-hidden="true"></span>
-                                                <button
-                                                    type="button"
-                                                    class="tactile trend-action-btn accent"
-                                                    title="Use keyword in Magic"
-                                                    aria-label="Use in Magic"
-                                                    on:click=move |_| send_to_magic(term_magic.clone())
-                                                >
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                        <line x1="21" x2="14" y1="4" y2="4"></line>
-                                                        <line x1="10" x2="3" y1="4" y2="4"></line>
-                                                        <line x1="21" x2="12" y1="12" y2="12"></line>
-                                                        <line x1="8" x2="3" y1="12" y2="12"></line>
-                                                        <line x1="21" x2="16" y1="20" y2="20"></line>
-                                                        <line x1="12" x2="3" y1="20" y2="20"></line>
-                                                        <line x1="14" x2="14" y1="2" y2="6"></line>
-                                                        <line x1="8" x2="8" y1="10" y2="14"></line>
-                                                        <line x1="16" x2="16" y1="18" y2="22"></line>
-                                                    </svg>
-                                                    <span class="trend-action-label">"Magic"</span>
-                                                </button>
-                                                {has_url.then(|| view! {
-                                                    <span class="trend-action-divider" aria-hidden="true"></span>
-                                                    <a
-                                                        href=item_url
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
+                                    view! {
+                                        <article class="trend-card trend-hero trend-row-glass">
+                                            <div class="trend-hero-media">
+                                                {move || if has_thumb && !img_failed.get() {
+                                                    view! {
+                                                        <img
+                                                            src=thumb.clone()
+                                                            alt=thumb_alt.clone()
+                                                            referrerpolicy="no-referrer"
+                                                            decoding="async"
+                                                            class="trend-hero-img"
+                                                            on:error=move |_| img_failed.set(true)
+                                                        />
+                                                    }.into_any()
+                                                } else {
+                                                    view! {
+                                                        <div class="trend-hero-placeholder">
+                                                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                                                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                                                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                                                <path d="m21 15-5-5L5 21"></path>
+                                                            </svg>
+                                                        </div>
+                                                    }.into_any()
+                                                }}
+                                                <div class="trend-hero-scrim"></div>
+                                                <span class=if is_top { "trend-rank-badge rank-top tabular-nums" } else { "trend-rank-badge tabular-nums" }>{rank}</span>
+                                                <span class=if highlight { "trend-hero-metric highlight tabular-nums" } else { "trend-hero-metric tabular-nums" }>
+                                                    {metric_text.clone()}
+                                                </span>
+                                                <div class="trend-action-cluster">
+                                                    <button
+                                                        type="button"
                                                         class="tactile trend-action-btn"
-                                                        title="Open source tab"
-                                                        aria-label="Open Source"
+                                                        title="Send thumbnail to Studio"
+                                                        aria-label="Send to Studio"
+                                                        on:click=move |_| send_to_studio(item_studio.clone())
                                                     >
                                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                                            <polyline points="15 3 21 3 21 9"></polyline>
-                                                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                                                            <rect width="7" height="7" x="3" y="3" rx="1"></rect>
+                                                            <rect width="7" height="7" x="14" y="3" rx="1"></rect>
+                                                            <rect width="7" height="7" x="14" y="14" rx="1"></rect>
+                                                            <rect width="7" height="7" x="3" y="14" rx="1"></rect>
                                                         </svg>
-                                                        <span class="trend-action-label">"Open"</span>
-                                                    </a>
-                                                })}
-                                            </div>
-                                            <div class="trend-hero-footer">
-                                                <div class="trend-hero-info">
-                                                    <h3 class="trend-hero-title">{item.term}</h3>
-                                                    <p class="trend-hero-meta">
-                                                        {format!("{} · {} · #{}", badge, plat, rank)}
-                                                    </p>
+                                                        <span class="trend-action-label">"Studio"</span>
+                                                    </button>
+                                                    <span class="trend-action-divider" aria-hidden="true"></span>
+                                                    <button
+                                                        type="button"
+                                                        class="tactile trend-action-btn accent"
+                                                        title="Use keyword in Magic"
+                                                        aria-label="Use in Magic"
+                                                        on:click=move |_| send_to_magic(term_magic.clone())
+                                                    >
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                            <line x1="21" x2="14" y1="4" y2="4"></line>
+                                                            <line x1="10" x2="3" y1="4" y2="4"></line>
+                                                            <line x1="21" x2="12" y1="12" y2="12"></line>
+                                                            <line x1="8" x2="3" y1="12" y2="12"></line>
+                                                            <line x1="21" x2="16" y1="20" y2="20"></line>
+                                                            <line x1="12" x2="3" y1="20" y2="20"></line>
+                                                            <line x1="14" x2="14" y1="2" y2="6"></line>
+                                                            <line x1="8" x2="8" y1="10" y2="14"></line>
+                                                            <line x1="16" x2="16" y1="18" y2="22"></line>
+                                                        </svg>
+                                                        <span class="trend-action-label">"Magic"</span>
+                                                    </button>
+                                                    {has_url.then(|| view! {
+                                                        <span class="trend-action-divider" aria-hidden="true"></span>
+                                                        <a
+                                                            href=item_url
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            class="tactile trend-action-btn"
+                                                            title="Open source tab"
+                                                            aria-label="Open Source"
+                                                        >
+                                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                                                <polyline points="15 3 21 3 21 9"></polyline>
+                                                                <line x1="10" y1="14" x2="21" y2="3"></line>
+                                                            </svg>
+                                                            <span class="trend-action-label">"Open"</span>
+                                                        </a>
+                                                    })}
                                                 </div>
-                                                <span class=badge_class>{badge}</span>
+                                                <div class="trend-hero-footer">
+                                                    <div class="trend-hero-info">
+                                                        <h3 class="trend-hero-title">{item.term}</h3>
+                                                        <p class="trend-hero-meta">
+                                                            {format!("{} · {} · #{}", badge, plat, rank)}
+                                                        </p>
+                                                    </div>
+                                                    <span class=badge_class>{badge}</span>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </article>
-                                }
-                            }).collect_view()}
-                        </div>
-                    }.into_any()
-                }
-            }}
+                                        </article>
+                                    }
+                                }).collect_view()}
+                            </div>
+                        }.into_any()
+                    }
+                }}
+            </section>
         </section>
     }
 }

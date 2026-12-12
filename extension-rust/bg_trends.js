@@ -97,14 +97,38 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
     if (!el || !el.closest) return false;
     return Boolean(
       el.closest(
-        'header, nav, footer, aside, [role="navigation"], [role="banner"], [role="menu"], [role="complementary"], [data-t*="filter"], [data-t*="facet"], [data-t*="sidebar"], [data-t*="search-filters"], [data-automation*="filter"]'
+        'header, nav, footer, aside, [role="navigation"], [role="banner"], [role="menu"], [role="complementary"], [data-t*="filter"], [data-t*="facet"], [data-t*="sidebar"], [data-t*="search-filters"], [data-t*="promo"], [data-t*="banner"], [data-t*="generate"], [data-t*="firefly"], [data-t*="upsell"], [data-automation*="filter"], [data-automation*="banner"], [data-automation*="promo"], [data-automation*="upsell"], [data-testid*="promo"], [data-testid*="banner"], [data-testid*="firefly"], a[href*="firefly"], a[href*="/generate"]'
       )
     );
   };
 
+  const isPromoNoise = (term) => {
+    const t = (term || '')
+      .toLowerCase()
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[^\w\s']/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!t) return false;
+    const patterns = [
+      "can't find it",
+      'cant find it',
+      'generate it',
+      'generate images',
+      'creative exploration',
+      'free trial',
+      'sign up',
+      'adobe firefly',
+      'made easier faster',
+      'try firefly',
+      'start your free trial'
+    ];
+    return patterns.some((p) => t.includes(p));
+  };
+
   const isNavNoise = (term) => {
-    const t = (term || '').toLowerCase();
-    return (
+    const t = (term || '').toLowerCase().trim();
+    if (
       t === 'profile' ||
       t === 'stock home page' ||
       t === 'adobe stock' ||
@@ -112,6 +136,26 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
       t === 'home' ||
       t === 'pricing' ||
       t === 'learn more'
+    ) {
+      return true;
+    }
+    return isPromoNoise(t);
+  };
+
+  const isBlockedAdobeUrl = (href) => {
+    if (!href) return true;
+    const u = href.toLowerCase();
+    return (
+      u.includes('firefly') ||
+      u.includes('/generate') ||
+      u.includes('/pricing') ||
+      u.includes('/plans') ||
+      u.includes('/learn') ||
+      u.includes('/promo') ||
+      u.includes('/free-trial') ||
+      u.includes('/creativecloud') ||
+      u.includes('helpx.adobe.com') ||
+      u.includes('account.adobe.com')
     );
   };
 
@@ -215,17 +259,25 @@ async function extractTrendsData(platform, assetType = 'all', sortBy = 'download
       cells.forEach((cell) => {
         const anchor = cell.tagName === 'A' ? cell : cell.querySelector('a[href*="/images/"], a[href*="/video/"], a[href*="/templates/"], a[href*="/3d-assets/"], a[href]');
         if (!anchor || !anchor.href || anchor.href === window.location.href) return;
+        if (isChromeUiNode(anchor) || isBlockedAdobeUrl(anchor.href)) return;
         const img = cell.querySelector('img');
         const thumbUrl = pickThumb(cell);
         if (!thumbUrl) return;
 
-        const rawTitle = (cell.querySelector('meta[itemprop="name"]') && cell.querySelector('meta[itemprop="name"]').getAttribute('content')) ||
-          (img && img.getAttribute('alt')) ||
-          (anchor && (anchor.getAttribute('title') || anchor.getAttribute('aria-label'))) ||
-          (cell.innerText || '');
+        const metaNameEl = cell.querySelector('meta[itemprop="name"]');
+        const metaTitle = metaNameEl ? metaNameEl.getAttribute('content') : '';
+        const imgAlt = img ? img.getAttribute('alt') : '';
+        const anchorLabel = anchor.getAttribute('title') || anchor.getAttribute('aria-label') || '';
+        const primaryTitle = (metaTitle || imgAlt || anchorLabel || '').trim();
+        let rawTitle = primaryTitle;
+        if (!rawTitle) {
+          const fallbackText = (cell.innerText || '').trim();
+          if (isPromoNoise(fallbackText)) return;
+          rawTitle = fallbackText;
+        }
         const collapsed = rawTitle.replace(/\s+/g, ' ').trim();
         const cleanTerm = collapsed.length > 90 ? collapsed.slice(0, 90).trim() : collapsed;
-        if (!cleanTerm || cleanTerm.length < 3 || isNavNoise(cleanTerm)) return;
+        if (!cleanTerm || cleanTerm.length < 3 || isNavNoise(cleanTerm) || isPromoNoise(cleanTerm)) return;
         const url = anchor.href;
         upsertTrend({
           term: cleanTerm,

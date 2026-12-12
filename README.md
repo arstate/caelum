@@ -8,8 +8,11 @@ Cross-platform Chrome MV3 Side Panel extension built with **Rust + Leptos (WASM)
 
 - **Studio:** Scrape images from active tab or upload local images, then generate 8-layer forensic `Prompt:` & `Negative Prompt:` via OpenRouter, Gemini, or Groq.
 - **Magic:** Batch-generate 1–10 creative prompt variations from any idea.
+- **Flow:** Generate images directly via Google Flow integration (`bg_flow.js`) with batch/grid controls.
 - **Trends:** Open visible Adobe Stock / Shutterstock trends in auto-named Chrome Tab Groups (`Global`, `Asia`, `Europe`, `Middle East`, `Americas`) with direct keyword-to-Magic transfer.
 - **History:** Persistent local prompt archive with `Prompt` / `Metadata` switcher and Adobe Stock metadata-only copy (`TITLE`, `STYLE`, `MODE`, `KEYWORDS`).
+- **Desktop Fullscreen (`>= 960px`):** Dedicated **Fullscreen** toggle in `TopNavbar` (to the left of Settings) expanding Side Panel into a 2-pane `.desktop-split` workspace and 2-column `.desktop-settings-shell`.
+- **Monochrome Nodes Mode:** Infinite `#141414` 24px dot-grid node canvas (`ActiveTab::Nodes`) with 16 `NodeKind`s, reactive SVG Bezier/Palma wires, Kahn DAG runner, `Auto-Frame` scraping grouping, `SavedFlowsDrawer`, `PipelineHistoryDrawer`, `ShareExportModal`, and 6-tab `NodesSettingsModal`.
 - **Auto-Updater:** OS-aware GitHub Releases checker (`macOS`, `Linux`, `Windows`) with 1-click auto-replace + `chrome.runtime.reload()` while keeping all `chrome.storage.local` data intact.
 
 ---

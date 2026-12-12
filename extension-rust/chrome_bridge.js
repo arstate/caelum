@@ -536,6 +536,81 @@
           resolve(Boolean(res && res.success));
         });
       });
+    },
+
+          openFullscreenTab: function () {
+      return new Promise((resolve) => {
+        if (typeof chrome !== 'undefined' && chrome.tabs && chrome.runtime && chrome.runtime.getURL) {
+          const url = chrome.runtime.getURL('sidepanel.html');
+          chrome.tabs.create({ url }, () => {
+            resolve(!chrome.runtime.lastError);
+          });
+          return;
+        }
+        if (typeof window !== 'undefined' && window.open) {
+          window.open(window.location.href, '_blank');
+          resolve(true);
+          return;
+        }
+        resolve(false);
+      });
+    },
+
+    downloadFile: function (url, filename) {
+      return new Promise((resolve) => {
+        if (typeof chrome !== 'undefined' && chrome.downloads && chrome.downloads.download) {
+          chrome.downloads.download(
+            {
+              url: url,
+              filename: filename || 'Caelum_Exports/export.png',
+              conflictAction: 'uniquify'
+            },
+            (downloadId) => {
+              if (chrome.runtime && chrome.runtime.lastError) {
+                resolve(JSON.stringify({ success: false, error: chrome.runtime.lastError.message }));
+              } else {
+                resolve(JSON.stringify({ success: true, id: downloadId }));
+              }
+            }
+          );
+          return;
+        }
+        try {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = (filename || 'export.png').split('/').pop();
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          resolve(JSON.stringify({ success: true, fallback: true }));
+        } catch (err) {
+          resolve(JSON.stringify({ success: false, error: String(err) }));
+        }
+      });
+    },
+
+    closeCurrentTab: function () {
+      return new Promise((resolve) => {
+        if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.getCurrent) {
+          chrome.tabs.getCurrent((tab) => {
+            if (!chrome.runtime.lastError && tab && typeof tab.id === 'number') {
+              chrome.tabs.remove(tab.id, () => {
+                resolve(!chrome.runtime.lastError);
+              });
+            } else {
+              if (typeof window !== 'undefined' && window.close) {
+                window.close();
+              }
+              resolve(true);
+            }
+          });
+          return;
+        }
+        if (typeof window !== 'undefined' && window.close) {
+          window.close();
+        }
+        resolve(true);
+      });
     }
   };
 })();

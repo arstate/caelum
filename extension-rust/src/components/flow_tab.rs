@@ -510,313 +510,317 @@ pub fn FlowTab(state: AppState) -> impl IntoView {
     };
 
     view! {
-        <section class="tab-panel tab-panel-enter flow-tab-panel">
-            <Show when=move || state.flow_url_drawer_open.get()>
-                <div class="surface-card glass-card flow-url-drawer">
-                    <div class="card-header">
-                        <span class="field-label">"GOOGLE FLOW PROJECT URL"</span>
-                        {move || {
-                            let linked = is_valid_flow_project_url(&state.flow_project_url.get());
-                            view! {
-                                <span class=if linked { "flow-link-badge linked" } else { "flow-link-badge unlinked" }>
-                                    {if linked { "Linked" } else { "Unlinked" }}
-                                </span>
-                            }
-                        }}
-                    </div>
-                    <div class="flow-url-row">
-                        <input
-                            type="url"
-                            class="input input-mono"
-                            placeholder="https://flow.google.com/project/..."
-                            prop:value=move || state.flow_project_url.get()
-                            on:input=move |ev| {
-                                let v = event_target_value(&ev);
-                                state.flow_project_url.set(v.clone());
-                                persist_flow_url(v);
-                            }
-                        />
-                        <button
-                            type="button"
-                            class="btn-secondary flow-url-done-btn"
-                            on:click=move |_| {
-                                let v = state.flow_project_url.get_untracked().trim().to_string();
-                                state.flow_project_url.set(v.clone());
-                                persist_flow_url(v.clone());
-                                state.flow_url_drawer_open.set(false);
-                                if is_valid_flow_project_url(&v) {
-                                    trigger_sync_flow_project(state, flow_error, false);
+        <section class="tab-panel tab-panel-enter flow-tab-panel desktop-split">
+            <aside class="desktop-left-rail">
+                <Show when=move || state.flow_url_drawer_open.get()>
+                    <div class="surface-card glass-card flow-url-drawer">
+                        <div class="card-header">
+                            <span class="field-label">"GOOGLE FLOW PROJECT URL"</span>
+                            {move || {
+                                let linked = is_valid_flow_project_url(&state.flow_project_url.get());
+                                view! {
+                                    <span class=if linked { "flow-link-badge linked" } else { "flow-link-badge unlinked" }>
+                                        {if linked { "Linked" } else { "Unlinked" }}
+                                    </span>
                                 }
-                            }
-                        >
-                            "Done"
-                        </button>
+                            }}
+                        </div>
+                        <div class="flow-url-row">
+                            <input
+                                type="url"
+                                class="input input-mono"
+                                placeholder="https://flow.google.com/project/..."
+                                prop:value=move || state.flow_project_url.get()
+                                on:input=move |ev| {
+                                    let v = event_target_value(&ev);
+                                    state.flow_project_url.set(v.clone());
+                                    persist_flow_url(v);
+                                }
+                            />
+                            <button
+                                type="button"
+                                class="btn-secondary flow-url-done-btn"
+                                on:click=move |_| {
+                                    let v = state.flow_project_url.get_untracked().trim().to_string();
+                                    state.flow_project_url.set(v.clone());
+                                    persist_flow_url(v.clone());
+                                    state.flow_url_drawer_open.set(false);
+                                    if is_valid_flow_project_url(&v) {
+                                        trigger_sync_flow_project(state, flow_error, false);
+                                    }
+                                }
+                            >
+                                "Done"
+                            </button>
+                        </div>
                     </div>
-                </div>
-            </Show>
+                </Show>
 
-            <div class="flow-outputs-header">
-                <span class="field-label">"GENERATED OUTPUTS"</span>
-                <div class="flow-outputs-right">
-                    <button
-                        type="button"
-                        class="flow-sync-btn"
-                        title="Sync full history from Google Flow"
-                        disabled=move || state.flow_syncing.get() || state.flow_busy.get()
-                        on:click=move |_| trigger_sync_flow_project(state, flow_error, false)
-                    >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                            <path d="M3 3v5h5"></path>
-                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
-                            <path d="M16 16h5v5"></path>
-                        </svg>
-                        <span>{move || if state.flow_syncing.get() { "Syncing..." } else { "Sync" }}</span>
-                    </button>
-                    <span class="flow-batch-counter tabular-nums">
-                        {move || {
-                            let n = state.flow_batches.get().len();
-                            if n == 1 {
-                                "1 batch".to_string()
+                <div class="flow-composer-anchor">
+                    <div
+                        class=move || {
+                            if settings_open.get() {
+                                "flow-settings-dropup open"
                             } else {
-                                format!("{} batches", n)
+                                "flow-settings-dropup"
                             }
-                        }}
-                    </span>
-                </div>
-            </div>
-
-            {move || flow_error.get().map(|err| view! {
-                <div class="error-banner" role="alert">
-                    <span>{err}</span>
-                </div>
-            })}
-
-            {move || {
-                let batches = state.flow_batches.get();
-                if batches.is_empty() {
-                    view! {
-                        <div class="surface-card glass-card empty-card flow-empty-card">
-                            <div class="empty-icon-circle">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
-                                </svg>
-                            </div>
-                            <p class="card-title">"Ready to generate in Google Flow"</p>
-                            <p class="card-meta">
-                                "Link your Flow project URL above, paste a prompt from Studio or Magic, and hit Generate."
-                            </p>
-                        </div>
-                    }.into_any()
-                } else {
-                    view! {
-                        <div class="flow-batches-list">
-                            {batches
-                                .into_iter()
-                                .map(|batch| view! { <FlowBatchCard state=state batch=batch /> })
-                                .collect_view()}
-                        </div>
-                    }.into_any()
-                }
-            }}
-
-            <div class="flow-composer-spacer" aria-hidden="true"></div>
-
-            <div class="flow-composer-anchor">
-                <div
-                    class=move || {
-                        if settings_open.get() {
-                            "flow-settings-dropup open"
-                        } else {
-                            "flow-settings-dropup"
                         }
-                    }
-                    aria-hidden=move || if settings_open.get() { "false" } else { "true" }
-                >
-                    <div class="flow-settings-dropup-inner">
-                        <div node_ref=popover_ref class="surface-card-glow glass-card flow-settings-popover">
-                            <div class="flow-mode-toggle" role="tablist" aria-label="Flow generation mode">
-                                <button
-                                    type="button"
-                                    class=move || if state.flow_mode.get() == "Image" { "flow-mode-btn active" } else { "flow-mode-btn" }
-                                    on:click=move |_| {
-                                        state.flow_mode.set("Image".to_string());
-                                        sync_flow_now();
-                                    }
-                                >
-                                    "Image"
-                                </button>
-                                <button
-                                    type="button"
-                                    class=move || if state.flow_mode.get() == "Video" { "flow-mode-btn active" } else { "flow-mode-btn" }
-                                    on:click=move |_| {
-                                        state.flow_mode.set("Video".to_string());
-                                        sync_flow_now();
-                                    }
-                                >
-                                    "Video"
-                                </button>
-                            </div>
-
-                            <div class="flow-pop-controls">
-                                <div class="flow-pop-field flow-pop-model">
-                                    <span class="field-label">"MODEL"</span>
-                                    <MorphDropdown
-                                        options=FLOW_MODEL_OPTS
-                                        value=Signal::derive(move || state.flow_model.get())
-                                        on_change=Callback::new(move |val: String| {
-                                            state.flow_model.set(val);
-                                            sync_flow_now();
-                                        })
-                                        compact=true
-                                        aria_label="Flow Model"
-                                    />
-                                </div>
-
-                                <div class="flow-pop-field flow-pop-aspect">
-                                    <span class="field-label">"ASPECT"</span>
-                                    <MorphDropdown
-                                        options=FLOW_ASPECT_OPTS
-                                        value=Signal::derive(move || state.flow_aspect.get())
-                                        on_change=Callback::new(move |val: String| {
-                                            state.flow_aspect.set(val);
-                                            sync_flow_now();
-                                        })
-                                        compact=true
-                                        aria_label="Flow Aspect Ratio"
-                                    />
-                                </div>
-
-                                <div class="flow-pop-field flow-pop-batch">
-                                    <span class="field-label">"BATCH"</span>
-                                    <MorphDropdown
-                                        options=FLOW_COUNT_OPTS
-                                        value=Signal::derive(move || state.flow_batch_count.get().to_string())
-                                        on_change=Callback::new(move |val: String| {
-                                            if let Ok(n) = val.parse::<u8>() {
-                                                state.flow_batch_count.set(n.clamp(1, 4));
-                                                sync_flow_now();
-                                            }
-                                        })
-                                        compact=true
-                                        aria_label="Flow Batch Count"
-                                    />
-                                </div>
-                            </div>
-
-                            <div node_ref=effort_mount_ref class="flow-effort-host"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="surface-card-glow flow-composer-card">
-                    <div class="flow-composer-top">
-                        <div class="flow-ref-slot">
-                            {move || state.flow_ref_thumb.get().map(|src| view! {
-                                <div class="flow-ref-chip">
-                                    <img src=src alt="Reference" class="flow-ref-img" />
+                        aria-hidden=move || if settings_open.get() { "false" } else { "true" }
+                    >
+                        <div class="flow-settings-dropup-inner">
+                            <div node_ref=popover_ref class="surface-card-glow glass-card flow-settings-popover">
+                                <div class="flow-mode-toggle" role="tablist" aria-label="Flow generation mode">
                                     <button
                                         type="button"
-                                        class="flow-ref-remove"
-                                        aria-label="Remove reference"
-                                        on:click=move |_| state.flow_ref_thumb.set(None)
+                                        class=move || if state.flow_mode.get() == "Image" { "flow-mode-btn active" } else { "flow-mode-btn" }
+                                        on:click=move |_| {
+                                            state.flow_mode.set("Image".to_string());
+                                            sync_flow_now();
+                                        }
                                     >
-                                        "×"
+                                        "Image"
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class=move || if state.flow_mode.get() == "Video" { "flow-mode-btn active" } else { "flow-mode-btn" }
+                                        on:click=move |_| {
+                                            state.flow_mode.set("Video".to_string());
+                                            sync_flow_now();
+                                        }
+                                    >
+                                        "Video"
                                     </button>
                                 </div>
-                            })}
-                        </div>
-                        <div class="flow-composer-quick">
-                            <button
-                                type="button"
-                                class="flow-mini-btn"
-                                on:click=on_paste_latest
-                            >
-                                "Paste"
-                            </button>
-                            <button
-                                type="button"
-                                class="flow-mini-btn"
-                                on:click=move |_| {
-                                    state.flow_prompt.set(String::new());
-                                    state.flow_negative.set(String::new());
-                                }
-                            >
-                                "Clear"
-                            </button>
+
+                                <div class="flow-pop-controls">
+                                    <div class="flow-pop-field flow-pop-model">
+                                        <span class="field-label">"MODEL"</span>
+                                        <MorphDropdown
+                                            options=FLOW_MODEL_OPTS
+                                            value=Signal::derive(move || state.flow_model.get())
+                                            on_change=Callback::new(move |val: String| {
+                                                state.flow_model.set(val);
+                                                sync_flow_now();
+                                            })
+                                            compact=true
+                                            aria_label="Flow Model"
+                                        />
+                                    </div>
+
+                                    <div class="flow-pop-field flow-pop-aspect">
+                                        <span class="field-label">"ASPECT"</span>
+                                        <MorphDropdown
+                                            options=FLOW_ASPECT_OPTS
+                                            value=Signal::derive(move || state.flow_aspect.get())
+                                            on_change=Callback::new(move |val: String| {
+                                                state.flow_aspect.set(val);
+                                                sync_flow_now();
+                                            })
+                                            compact=true
+                                            aria_label="Flow Aspect Ratio"
+                                        />
+                                    </div>
+
+                                    <div class="flow-pop-field flow-pop-batch">
+                                        <span class="field-label">"BATCH"</span>
+                                        <MorphDropdown
+                                            options=FLOW_COUNT_OPTS
+                                            value=Signal::derive(move || state.flow_batch_count.get().to_string())
+                                            on_change=Callback::new(move |val: String| {
+                                                if let Ok(n) = val.parse::<u8>() {
+                                                    state.flow_batch_count.set(n.clamp(1, 4));
+                                                    sync_flow_now();
+                                                }
+                                            })
+                                            compact=true
+                                            aria_label="Flow Batch Count"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div node_ref=effort_mount_ref class="flow-effort-host"></div>
+                            </div>
                         </div>
                     </div>
 
-                    <textarea
-                        class="flow-prompt-textarea"
-                        rows="2"
-                        placeholder="What do you want to create in Google Flow..."
-                        prop:value=move || state.flow_prompt.get()
-                        on:input=move |ev| state.flow_prompt.set(event_target_value(&ev))
-                    ></textarea>
+                    <div class="surface-card-glow flow-composer-card">
+                        <div class="flow-composer-top">
+                            <div class="flow-ref-slot">
+                                {move || state.flow_ref_thumb.get().map(|src| view! {
+                                    <div class="flow-ref-chip">
+                                        <img src=src alt="Reference" class="flow-ref-img" />
+                                        <button
+                                            type="button"
+                                            class="flow-ref-remove"
+                                            aria-label="Remove reference"
+                                            on:click=move |_| state.flow_ref_thumb.set(None)
+                                        >
+                                            "×"
+                                        </button>
+                                    </div>
+                                })}
+                            </div>
+                            <div class="flow-composer-quick">
+                                <button
+                                    type="button"
+                                    class="flow-mini-btn"
+                                    on:click=on_paste_latest
+                                >
+                                    "Paste"
+                                </button>
+                                <button
+                                    type="button"
+                                    class="flow-mini-btn"
+                                    on:click=move |_| {
+                                        state.flow_prompt.set(String::new());
+                                        state.flow_negative.set(String::new());
+                                    }
+                                >
+                                    "Clear"
+                                </button>
+                            </div>
+                        </div>
 
-                    <div class="flow-neg-pill">
-                        <span class="flow-neg-label">"NEG"</span>
-                        <input
-                            type="text"
-                            class="flow-neg-input"
-                            placeholder="Optional negative prompt..."
-                            prop:value=move || state.flow_negative.get()
-                            on:input=move |ev| state.flow_negative.set(event_target_value(&ev))
-                        />
-                    </div>
+                        <textarea
+                            class="flow-prompt-textarea"
+                            rows="2"
+                            placeholder="What do you want to create in Google Flow..."
+                            prop:value=move || state.flow_prompt.get()
+                            on:input=move |ev| state.flow_prompt.set(event_target_value(&ev))
+                        ></textarea>
 
-                    <div class="flow-composer-bottom">
-                        <input
-                            node_ref=file_input_ref
-                            type="file"
-                            accept="image/*"
-                            class="hidden-svg"
-                            on:change=on_file_selected
-                        />
-                        <button
-                            type="button"
-                            class="flow-attach-btn"
-                            title="Attach selected Studio image or upload reference"
-                            aria-label="Attach reference image"
-                            on:click=on_attach_ref
-                        >
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M5 12h14"></path>
-                                <path d="M12 5v14"></path>
-                            </svg>
-                        </button>
+                        <div class="flow-neg-pill">
+                            <span class="flow-neg-label">"NEG"</span>
+                            <input
+                                type="text"
+                                class="flow-neg-input"
+                                placeholder="Optional negative prompt..."
+                                prop:value=move || state.flow_negative.get()
+                                on:input=move |ev| state.flow_negative.set(event_target_value(&ev))
+                            />
+                        </div>
 
-                        <div class="flow-composer-right">
+                        <div class="flow-composer-bottom">
+                            <input
+                                node_ref=file_input_ref
+                                type="file"
+                                accept="image/*"
+                                class="hidden-svg"
+                                on:change=on_file_selected
+                            />
                             <button
-                                node_ref=pill_btn_ref
                                 type="button"
-                                class=move || if settings_open.get() { "flow-settings-pill open" } else { "flow-settings-pill" }
-                                on:click=move |_| settings_open.update(|v| *v = !*v)
+                                class="flow-attach-btn"
+                                title="Attach selected Studio image or upload reference"
+                                aria-label="Attach reference image"
+                                on:click=on_attach_ref
                             >
-                                <span>{move || format!("{} · x{}", state.flow_model.get(), state.flow_batch_count.get())}</span>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="m18 15-6-6-6 6"></path>
-                                </svg>
-                            </button>
-
-                            <button
-                                type="button"
-                                aria-label="Generate in Flow"
-                                title="Generate in Flow"
-                                class=move || if state.flow_busy.get() { "tactile shiny-btn flow-gen-btn is-loading" } else { "tactile shiny-btn flow-gen-btn" }
-                                disabled=move || state.flow_busy.get() || state.flow_syncing.get()
-                                on:click=on_generate
-                            >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M5 12h14"></path>
-                                    <path d="m12 5 7 7-7 7"></path>
+                                    <path d="M12 5v14"></path>
                                 </svg>
                             </button>
+
+                            <div class="flow-composer-right">
+                                <button
+                                    node_ref=pill_btn_ref
+                                    type="button"
+                                    class=move || if settings_open.get() { "flow-settings-pill open" } else { "flow-settings-pill" }
+                                    on:click=move |_| settings_open.update(|v| *v = !*v)
+                                >
+                                    <span>{move || format!("{} · x{}", state.flow_model.get(), state.flow_batch_count.get())}</span>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m18 15-6-6-6 6"></path>
+                                    </svg>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    aria-label="Generate in Flow"
+                                    title="Generate in Flow"
+                                    class=move || if state.flow_busy.get() { "tactile shiny-btn flow-gen-btn is-loading" } else { "tactile shiny-btn flow-gen-btn" }
+                                    disabled=move || state.flow_busy.get() || state.flow_syncing.get()
+                                    on:click=on_generate
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M5 12h14"></path>
+                                        <path d="m12 5 7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </aside>
+
+            <section class="desktop-right-stage" aria-label="Flow render gallery">
+                <div class="flow-outputs-header desktop-stage-header">
+                    <span class="field-label">"GENERATED OUTPUTS"</span>
+                    <div class="flow-outputs-right">
+                        <button
+                            type="button"
+                            class="flow-sync-btn"
+                            title="Sync full history from Google Flow"
+                            disabled=move || state.flow_syncing.get() || state.flow_busy.get()
+                            on:click=move |_| trigger_sync_flow_project(state, flow_error, false)
+                        >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                                <path d="M16 16h5v5"></path>
+                            </svg>
+                            <span>{move || if state.flow_syncing.get() { "Syncing..." } else { "Sync" }}</span>
+                        </button>
+                        <span class="flow-batch-counter tabular-nums">
+                            {move || {
+                                let n = state.flow_batches.get().len();
+                                if n == 1 {
+                                    "1 batch".to_string()
+                                } else {
+                                    format!("{} batches", n)
+                                }
+                            }}
+                        </span>
+                    </div>
+                </div>
+
+                {move || flow_error.get().map(|err| view! {
+                    <div class="error-banner" role="alert">
+                        <span>{err}</span>
+                    </div>
+                })}
+
+                {move || {
+                    let batches = state.flow_batches.get();
+                    if batches.is_empty() {
+                        view! {
+                            <div class="surface-card glass-card empty-card flow-empty-card desktop-empty-stage">
+                                <div class="empty-icon-circle">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+                                    </svg>
+                                </div>
+                                <p class="card-title">"Ready to generate in Google Flow"</p>
+                                <p class="card-meta">
+                                    "Link your Flow project URL above, paste a prompt from Studio or Magic, and hit Generate."
+                                </p>
+                            </div>
+                        }.into_any()
+                    } else {
+                        view! {
+                            <div class="flow-batches-list">
+                                {batches
+                                    .into_iter()
+                                    .map(|batch| view! { <FlowBatchCard state=state batch=batch /> })
+                                    .collect_view()}
+                            </div>
+                        }.into_any()
+                    }
+                }}
+
+                <div class="flow-composer-spacer" aria-hidden="true"></div>
+            </section>
         </section>
     }
 }

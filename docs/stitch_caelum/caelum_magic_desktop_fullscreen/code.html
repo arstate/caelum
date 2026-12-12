@@ -1,0 +1,495 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caelum — Magic (Desktop Fullscreen)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7A1A',
+        'on-primary': '#0D0303',
+        'surface': '#160A0D',
+        'on-surface': '#EFF8FF',
+        'surface-container-low': '#100608',
+        'surface-container': '#1C0D11',
+        'surface-container-high': '#241116',
+        'surface-hover': '#331820',
+        'bg-canvas': '#0D0303',
+        'bg-surface': '#160A0D',
+        'bg-well': '#100608',
+        'bg-elevated': '#241116',
+        'bg-hover': '#331820',
+        'accent-lime': '#FF7A1A',
+        'accent-lime-hover': '#FF9E4D',
+        'accent-crimson': '#FF0055',
+        'accent-ice': '#EFF8FF',
+        'accent-ink': '#0D0303',
+        'text-primary': '#EFF8FF',
+        'text-secondary': '#B8B3B8',
+        'text-muted': '#8E8489',
+        'outline': '#8E8489',
+        'error': '#FF4D79',
+        'on-error': '#0D0303',
+        'status-error': '#FF4D79',
+      },
+      borderRadius: {
+        'sm': '10px',
+        'DEFAULT': '14px',
+        'md': '16px',
+        'lg': '18px',
+        'xl': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'panel-pad': '12px',
+        'card-gap': '10px',
+        'card-pad': '14px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-xs': ['10.5px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['10px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press-active': '100ms',
+        'tab-enter': '220ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'press-active': '0ms',
+        'tab-enter': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'press-active': 'ease-out',
+        'tab-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0A0809;
+      color: #EFF8FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .caelum-canvas-bg {
+      background-color: #0A0809;
+      background-image:
+        radial-gradient(460px 260px at 8% 0%, rgba(255, 122, 26, 0.06), transparent 72%),
+        radial-gradient(360px 220px at 2% 6%, rgba(255, 0, 85, 0.04), transparent 70%);
+    }
+    .panel-surface {
+      background-color: #120F11;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+    }
+    .recessed-well {
+      background-color: #0D0B0C;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+    }
+    .control-btn {
+      border-radius: 10px;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-[1024px] w-full caelum-canvas-bg text-[#EFF8FF] overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] lg:h-[1024px] w-full flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen|||lg:h-[1024px]===lg:h-screen">
+
+    <!-- 1. UNIFIED TOP APPLICATION BAR (Identical Shell across all Desktop Fullscreen Tabs) -->
+    <header class="h-[56px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] bg-[#0A0809]/95 flex items-center justify-between gap-4 z-30">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center overflow-hidden shrink-0">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNhdENsb3NlR3JhZCIgeDE9IjEwJSIgeTE9IjEwJSIgeDI9IjkwJSIgeTI9IjkwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRkI4NzgiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjRkY3QTFBIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRjAwNTUiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgoKICAgIDxtYXNrIGlkPSJjYXRDbG9zZUV5ZXMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0id2hpdGUiIC8+CiAgICAgIDwhLS0gQmlnIExlZnQgRXllIChPcGVuKSAtLT4KICAgICAgPGVsbGlwc2UgY3g9IjE2NCIgY3k9IjMwNCIgcng9IjQ0IiByeT0iNTAiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8IS0tIEJpZyBSaWdodCBFeWUgKEhhcHB5IFdpbmspIC0tPgogICAgICA8cGF0aCBkPSJNIDI5MiAzMTYgUSAzNDYgMjU0IDQwMCAzMTYiCiAgICAgICAgICAgIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICAgIDwvbWFzaz4KICA8L2RlZnM+CgogIDwhLS0gQ2xvc2UtdXAgTWluaW1hbCBDYXQgRWFycyArIEV5ZXMgU2lsaG91ZXR0ZSAtLT4KICA8cGF0aCBkPSIKICAgIE0gMjggMjkyCiAgICBDIDIwIDIwMiwgMzAgNzgsIDY2IDU2CiAgICBDIDEwMCAzNiwgMTUyIDk0LCAxOTIgMTM4CiAgICBDIDIzNCAxMjYsIDI3OCAxMjYsIDMyMCAxMzgKICAgIEMgMzYwIDk0LCA0MTIgMzYsIDQ0NiA1NgogICAgQyA0ODIgNzgsIDQ5MiAyMDIsIDQ4NCAyOTIKICAgIEMgNDkyIDM2OCwgNDY0IDQzMiwgMzk2IDQ1MAogICAgQyAzNDAgNDY0LCAxNzIgNDY0LCAxMTYgNDUwCiAgICBDIDQ4IDQzMiwgMjAgMzY4LCAyOCAyOTIKICAgIFoiCiAgICBmaWxsPSJ1cmwoI2NhdENsb3NlR3JhZCkiCiAgICBtYXNrPSJ1cmwoI2NhdENsb3NlRXllcykiIC8+CgogIDwhLS0gQm9sZCBDcmlzcCBDYXRjaGxpZ2h0IG9uIE9wZW4gRXllIC0tPgogIDxjaXJjbGUgY3g9IjE0OCIgY3k9IjI4MiIgcj0iMTUiIGZpbGw9IiNFRkY4RkYiIC8+Cjwvc3ZnPgo=" alt="Caelum Logo" class="w-6 h-6 object-contain">
+        </div>
+        <span class="text-[16px] font-semibold tracking-tight text-[#EFF8FF]">Caelum</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-mono text-[#9E969A] tabular-nums">v2.2</span>
+      </div>
+
+      <nav aria-label="Workspace Sections" class="hidden md:flex items-center p-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] gap-1">
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="network" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Nodes</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="aperture" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Studio</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full bg-[#FF7A1A] text-[#0A0809] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+          <span>Magic</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="workflow" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Flow</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="trending-up" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Trends</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="history" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>History</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" title="Collapse to Side Panel" class="h-8 px-2.5 control-btn bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="panel-right-close" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span class="hidden sm:inline">Side Panel</span>
+        </button>
+        <button type="button" title="Settings" class="w-8 h-8 control-btn bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] flex items-center justify-center">
+          <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. TWO-PANE SPLIT WORKSPACE -->
+    <main class="flex-1 min-h-0 p-4 grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4">
+
+      <!-- LEFT PANE — MAGIC EXPANSION RAIL (400px) -->
+      <aside class="flex flex-col gap-3 min-h-0">
+
+        <!-- Card 1: Seed Prompt -->
+        <section class="panel-surface p-3.5 flex flex-col gap-2.5 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">SEED PROMPT</span>
+            <button type="button" class="px-2.5 py-1 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] hover:border-[#FF7A1A]/50 text-[11px] font-medium text-[#EFF8FF] inline-flex items-center gap-1">
+              <i data-lucide="import" class="w-3 h-3 text-[#FF7A1A]" stroke-width="1.5"></i>
+              <span>Import from Studio</span>
+            </button>
+          </div>
+
+          <div class="recessed-well p-3">
+            <textarea id="seed-prompt-input" rows="4" class="w-full bg-transparent border-0 p-0 text-[13px] leading-[1.5] text-[#EFF8FF] placeholder:text-[#6E666A] resize-none focus:ring-0 focus:outline-none">Monolithic brutalist concrete gallery interior bathed in late-afternoon amber sunlight, sharp geometric shadows across travertine floor, 35mm architectural editorial still</textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A] mr-1">TONE:</span>
+            <button type="button" class="tone-chip px-2.5 py-1 rounded-full bg-[#FF7A1A]/15 border border-[#FF7A1A]/40 text-[#FF7A1A] text-[11px] font-medium">Editorial</button>
+            <button type="button" class="tone-chip px-2.5 py-1 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[#9E969A] hover:text-[#EFF8FF] text-[11px] font-medium">Commercial Stock</button>
+            <button type="button" class="tone-chip px-2.5 py-1 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[#9E969A] hover:text-[#EFF8FF] text-[11px] font-medium">Cinematic</button>
+          </div>
+        </section>
+
+        <!-- Card 2: Variation Axes & Batch Controls (flex-1) -->
+        <section class="panel-surface p-3.5 flex flex-col gap-3.5 flex-1 min-h-0 overflow-y-auto thin-scroll">
+          <div class="flex flex-col gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">VARIATION AXES</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-active="true" class="axis-btn h-9 px-2.5 control-btn bg-[#1A1518] border border-[#FF7A1A]/50 text-[#EFF8FF] text-xs font-medium flex items-center justify-between">
+                <span>Lighting</span>
+                <i data-lucide="check" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="2"></i>
+              </button>
+              <button type="button" data-active="true" class="axis-btn h-9 px-2.5 control-btn bg-[#1A1518] border border-[#FF7A1A]/50 text-[#EFF8FF] text-xs font-medium flex items-center justify-between">
+                <span>Camera &amp; Lens</span>
+                <i data-lucide="check" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="2"></i>
+              </button>
+              <button type="button" data-active="true" class="axis-btn h-9 px-2.5 control-btn bg-[#1A1518] border border-[#FF7A1A]/50 text-[#EFF8FF] text-xs font-medium flex items-center justify-between">
+                <span>Composition</span>
+                <i data-lucide="check" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="2"></i>
+              </button>
+              <button type="button" data-active="false" class="axis-btn h-9 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium flex items-center justify-between">
+                <span>Materiality</span>
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-[#6E666A]" stroke-width="1.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">BATCH COUNT</span>
+              <span id="batch-label" class="text-[11px] font-mono text-[#9E969A]">4 variations</span>
+            </div>
+            <div class="h-9 p-1 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] grid grid-cols-4 gap-1">
+              <button type="button" data-batch="2" class="batch-tab rounded-full text-[#9E969A] hover:text-[#EFF8FF] text-xs font-mono">2x</button>
+              <button type="button" data-batch="4" class="batch-tab rounded-full bg-[#1A1518] text-[#EFF8FF] text-xs font-mono font-semibold">4x</button>
+              <button type="button" data-batch="6" class="batch-tab rounded-full text-[#9E969A] hover:text-[#EFF8FF] text-xs font-mono">6x</button>
+              <button type="button" data-batch="8" class="batch-tab rounded-full text-[#9E969A] hover:text-[#EFF8FF] text-xs font-mono">8x</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">CREATIVITY</span>
+              <span id="creativity-val" class="text-[11px] font-mono text-[#EFF8FF]">0.65 Balanced</span>
+            </div>
+            <input id="creativity-slider" type="range" min="20" max="100" value="65" class="w-full h-1.5 bg-[#0D0B0C] rounded-full appearance-none cursor-pointer accent-[#FF7A1A]">
+          </div>
+
+          <div class="pt-1 border-t border-[rgba(255,255,255,0.07)] flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-[#EFF8FF]">Unique Stock Tags</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">Per Card</span>
+            </div>
+            <button type="button" id="magic-meta-toggle" aria-pressed="true" class="w-9 h-5 rounded-full bg-[#FF7A1A] p-0.5 flex items-center justify-end transition-colors">
+              <span class="w-4 h-4 rounded-full bg-[#0A0809]"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Card 3: Action Footer (Pinned Bottom) -->
+        <section class="panel-surface p-3.5 flex items-center gap-2 shrink-0">
+          <button type="button" class="h-[38px] px-3.5 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.10)] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 shrink-0">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+            <span>Reset</span>
+          </button>
+          <button type="button" id="expand-btn" class="h-[38px] flex-1 px-4 control-btn bg-[#FF7A1A] hover:bg-[#FF9240] text-[#0A0809] text-xs font-semibold inline-flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="2"></i>
+            <span id="expand-btn-text">Expand 4 Variations</span>
+          </button>
+        </section>
+
+      </aside>
+
+      <!-- RIGHT PANE — BATCH VARIATIONS STAGE -->
+      <section class="panel-surface flex flex-col min-h-0 overflow-hidden">
+
+        <!-- Stage Header Bar -->
+        <div class="px-5 py-3.5 border-b border-[rgba(255,255,255,0.08)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-[15px] font-semibold text-[#EFF8FF]">Expanded Variations</h1>
+            <span id="magic-stage-badge" class="px-2.5 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[11px] font-medium text-[#9E969A] tabular-nums">4 Variations • Gemini 2.5 Flash</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="h-8 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] hover:bg-[#1A1518] text-xs text-[#EFF8FF] inline-flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-[#9E969A]" stroke-width="1.5"></i>
+              <span>Copy All</span>
+            </button>
+            <button type="button" class="h-8 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] hover:bg-[#1A1518] text-xs text-[#EFF8FF] inline-flex items-center gap-1.5">
+              <i data-lucide="braces" class="w-3.5 h-3.5 text-[#9E969A]" stroke-width="1.5"></i>
+              <span>Export JSON</span>
+            </button>
+            <button type="button" class="h-8 px-3 control-btn bg-[#FF7A1A]/15 hover:bg-[#FF7A1A]/25 border border-[#FF7A1A]/35 text-xs font-medium text-[#FF7A1A] inline-flex items-center gap-1.5">
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+              <span>Send All to Flow</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2-Column Batch Grid -->
+        <div class="flex-1 overflow-y-auto thin-scroll p-5 grid grid-cols-1 xl:grid-cols-2 gap-4 content-start">
+
+          <!-- Variation #01 -->
+          <article class="recessed-well p-4 flex flex-col justify-between gap-3.5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-full bg-[#FF7A1A]/15 border border-[#FF7A1A]/40 text-[#FF7A1A] text-[11px] font-mono font-semibold">#01</span>
+                  <span class="text-xs font-semibold text-[#EFF8FF] truncate">Warm Golden Hour</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" class="h-7 px-2 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] text-[#EFF8FF] inline-flex items-center gap-1">
+                    <i data-lucide="copy" class="w-3 h-3 text-[#9E969A]" stroke-width="1.5"></i>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" class="h-7 px-2 control-btn bg-[#FF7A1A]/15 hover:bg-[#FF7A1A]/25 border border-[#FF7A1A]/35 text-[11px] font-medium text-[#FF7A1A] inline-flex items-center gap-1">
+                    <i data-lucide="arrow-up-right" class="w-3 h-3" stroke-width="1.75"></i>
+                    <span>Flow</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-[13px] leading-[1.55] text-[#EFF8FF] max-w-[68ch]">
+                Monolithic brutalist concrete gallery bathed in low-angle golden hour sunlight, razor-sharp diagonal shadow geometry across honed travertine slabs, 35mm architectural editorial lens, f/5.6 crisp micro-texture, warm amber bounce light.
+              </p>
+            </div>
+
+            <div class="pt-2.5 border-t border-[rgba(255,255,255,0.07)] flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">golden hour</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">brutalist gallery</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">35mm editorial</span>
+            </div>
+          </article>
+
+          <!-- Variation #02 -->
+          <article class="recessed-well p-4 flex flex-col justify-between gap-3.5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-full bg-[#FF7A1A]/15 border border-[#FF7A1A]/40 text-[#FF7A1A] text-[11px] font-mono font-semibold">#02</span>
+                  <span class="text-xs font-semibold text-[#EFF8FF] truncate">Overcast Diffused</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" class="h-7 px-2 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] text-[#EFF8FF] inline-flex items-center gap-1">
+                    <i data-lucide="copy" class="w-3 h-3 text-[#9E969A]" stroke-width="1.5"></i>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" class="h-7 px-2 control-btn bg-[#FF7A1A]/15 hover:bg-[#FF7A1A]/25 border border-[#FF7A1A]/35 text-[11px] font-medium text-[#FF7A1A] inline-flex items-center gap-1">
+                    <i data-lucide="arrow-up-right" class="w-3 h-3" stroke-width="1.75"></i>
+                    <span>Flow</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-[13px] leading-[1.55] text-[#EFF8FF] max-w-[68ch]">
+                Expansive raw concrete museum atrium under cool overcast skylight diffusion, soft shadowless tonal gradients across matte travertine flooring, 24mm tilt-shift perspective control, ultra-clean Nordic architectural stillness.
+              </p>
+            </div>
+
+            <div class="pt-2.5 border-t border-[rgba(255,255,255,0.07)] flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">overcast skylight</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">tilt shift 24mm</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">nordic museum</span>
+            </div>
+          </article>
+
+          <!-- Variation #03 -->
+          <article class="recessed-well p-4 flex flex-col justify-between gap-3.5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-full bg-[#FF7A1A]/15 border border-[#FF7A1A]/40 text-[#FF7A1A] text-[11px] font-mono font-semibold">#03</span>
+                  <span class="text-xs font-semibold text-[#EFF8FF] truncate">Low-Angle Monolith</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" class="h-7 px-2 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] text-[#EFF8FF] inline-flex items-center gap-1">
+                    <i data-lucide="copy" class="w-3 h-3 text-[#9E969A]" stroke-width="1.5"></i>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" class="h-7 px-2 control-btn bg-[#FF7A1A]/15 hover:bg-[#FF7A1A]/25 border border-[#FF7A1A]/35 text-[11px] font-medium text-[#FF7A1A] inline-flex items-center gap-1">
+                    <i data-lucide="arrow-up-right" class="w-3 h-3" stroke-width="1.75"></i>
+                    <span>Flow</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-[13px] leading-[1.55] text-[#EFF8FF] max-w-[68ch]">
+                Dramatic low-angle perspective looking up towering board-formed concrete walls inside a cavernous minimalist gallery, grazing amber rim light revealing porous mineral grain, 28mm wide-angle medium format film still.
+              </p>
+            </div>
+
+            <div class="pt-2.5 border-t border-[rgba(255,255,255,0.07)] flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">low angle</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">medium format</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">board-formed concrete</span>
+            </div>
+          </article>
+
+          <!-- Variation #04 -->
+          <article class="recessed-well p-4 flex flex-col justify-between gap-3.5">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-full bg-[#FF7A1A]/15 border border-[#FF7A1A]/40 text-[#FF7A1A] text-[11px] font-mono font-semibold">#04</span>
+                  <span class="text-xs font-semibold text-[#EFF8FF] truncate">Minimalist Dusk</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" class="h-7 px-2 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] text-[#EFF8FF] inline-flex items-center gap-1">
+                    <i data-lucide="copy" class="w-3 h-3 text-[#9E969A]" stroke-width="1.5"></i>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" class="h-7 px-2 control-btn bg-[#FF7A1A]/15 hover:bg-[#FF7A1A]/25 border border-[#FF7A1A]/35 text-[11px] font-medium text-[#FF7A1A] inline-flex items-center gap-1">
+                    <i data-lucide="arrow-up-right" class="w-3 h-3" stroke-width="1.75"></i>
+                    <span>Flow</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-[13px] leading-[1.55] text-[#EFF8FF] max-w-[68ch]">
+                Quiet dusk interior of a brutalist travertine pavilion, cool twilight ambient fill balanced against concealed warm 2700K architectural cove lighting, 50mm prime lens, serene symmetrical framing, fine Kodak Portra grain.
+              </p>
+            </div>
+
+            <div class="pt-2.5 border-t border-[rgba(255,255,255,0.07)] flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">twilight interior</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">2700k cove light</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">50mm symmetrical</span>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      document.querySelectorAll('.batch-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const count = btn.dataset.batch;
+          document.querySelectorAll('.batch-tab').forEach((b) => {
+            b.classList.remove('bg-[#1A1518]', 'text-[#EFF8FF]', 'font-semibold');
+            b.classList.add('text-[#9E969A]');
+          });
+          btn.classList.add('bg-[#1A1518]', 'text-[#EFF8FF]', 'font-semibold');
+          btn.classList.remove('text-[#9E969A]');
+          document.getElementById('batch-label').textContent = `${count} variations`;
+          document.getElementById('expand-btn-text').textContent = `Expand ${count} Variations`;
+          document.getElementById('magic-stage-badge').textContent = `${count} Variations • Gemini 2.5 Flash`;
+        });
+      });
+
+      const slider = document.getElementById('creativity-slider');
+      const sliderVal = document.getElementById('creativity-val');
+      slider.addEventListener('input', () => {
+        const v = (slider.value / 100).toFixed(2);
+        const tag = slider.value < 45 ? 'Faithful' : slider.value < 75 ? 'Balanced' : 'Exploratory';
+        sliderVal.textContent = `${v} ${tag}`;
+      });
+    });
+  </script>
+
+
+</body></html>

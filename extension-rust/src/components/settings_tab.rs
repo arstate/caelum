@@ -189,7 +189,7 @@ pub fn SettingsTab(state: AppState) -> impl IntoView {
     };
 
     view! {
-        <section class="tab-panel tab-panel-enter">
+        <section class="tab-panel tab-panel-enter desktop-settings-shell">
             // Card 1: AI Provider & Model
             <section class="surface-card glass-card" aria-label="AI Provider and Model">
                 <div class="title-with-icon">

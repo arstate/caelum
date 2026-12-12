@@ -923,9 +923,34 @@ function scrapeImagesFromPage() {
   const images = [];
   const seenUrls = new Set();
 
+  const isFilteredImageUrl = (raw) => {
+    if (!raw) return true;
+    const src = raw.trim();
+    if (!src || src.startsWith('data:') || src.startsWith('blob:')) return true;
+    const lower = src.toLowerCase();
+    if (/\.svg(\?|#|$)/i.test(lower)) return true;
+    return (
+      lower.includes('spacer') ||
+      lower.includes('blank.') ||
+      lower.includes('/placeholders/') ||
+      lower.includes('placeholder.') ||
+      lower.includes('favicon') ||
+      lower.includes('avatar')
+    );
+  };
+
+  const isAvatarUiNode = (el) => {
+    if (!el) return false;
+    if (el.closest && el.closest('[class*="avatar" i], [id*="avatar" i], [data-testid*="avatar" i], [data-t*="avatar" i]')) {
+      return true;
+    }
+    const alt = (el.getAttribute && (el.getAttribute('alt') || el.getAttribute('aria-label') || '')).toLowerCase();
+    return alt.includes('avatar') || alt === 'profile';
+  };
+
   document.querySelectorAll('img').forEach(img => {
     const src = img.currentSrc || img.src || img.getAttribute('data-src');
-    if (src && !src.startsWith('data:') && !seenUrls.has(src)) {
+    if (src && !isFilteredImageUrl(src) && !isAvatarUiNode(img) && !seenUrls.has(src)) {
       const rect = img.getBoundingClientRect();
       if ((img.naturalWidth >= 120 && img.naturalHeight >= 120) || (rect.width >= 120 && rect.height >= 120)) {
         seenUrls.add(src);
@@ -940,13 +965,14 @@ function scrapeImagesFromPage() {
   });
 
   document.querySelectorAll('*').forEach(el => {
+    if (isAvatarUiNode(el)) return;
     const style = window.getComputedStyle(el);
     const bgImage = style.backgroundImage;
     if (bgImage && bgImage !== 'none' && bgImage.startsWith('url(')) {
       const urlMatch = bgImage.match(/url\(['"]?(.*?)['"]?\)/);
       if (urlMatch && urlMatch[1]) {
-        const src = urlMatch[1];
-        if (!src.startsWith('data:') && !seenUrls.has(src)) {
+        const src = urlMatch[1].trim();
+        if (!isFilteredImageUrl(src) && !seenUrls.has(src)) {
           const rect = el.getBoundingClientRect();
           if (rect.width >= 120 && rect.height >= 120) {
             seenUrls.add(src);

@@ -1,0 +1,677 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caelum — Studio (Desktop Fullscreen)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7A1A',
+        'on-primary': '#0D0303',
+        'surface': '#160A0D',
+        'on-surface': '#EFF8FF',
+        'surface-container-low': '#100608',
+        'surface-container': '#1C0D11',
+        'surface-container-high': '#241116',
+        'surface-hover': '#331820',
+        'bg-canvas': '#0D0303',
+        'bg-surface': '#160A0D',
+        'bg-well': '#100608',
+        'bg-elevated': '#241116',
+        'bg-hover': '#331820',
+        'accent-lime': '#FF7A1A',
+        'accent-lime-hover': '#FF9E4D',
+        'accent-crimson': '#FF0055',
+        'accent-ice': '#EFF8FF',
+        'accent-ink': '#0D0303',
+        'text-primary': '#EFF8FF',
+        'text-secondary': '#B8B3B8',
+        'text-muted': '#8E8489',
+        'outline': '#8E8489',
+        'error': '#FF4D79',
+        'on-error': '#0D0303',
+        'status-error': '#FF4D79',
+      },
+      borderRadius: {
+        'sm': '10px',
+        'DEFAULT': '14px',
+        'md': '16px',
+        'lg': '18px',
+        'xl': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'panel-pad': '12px',
+        'card-gap': '10px',
+        'card-pad': '14px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-xs': ['10.5px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['10px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press-active': '100ms',
+        'tab-enter': '220ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'press-active': '0ms',
+        'tab-enter': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'press-active': 'ease-out',
+        'tab-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0A0809;
+      color: #EFF8FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Restrained top-left ember radial glow only (90% of canvas stays clean dark neutral) */
+    .caelum-canvas-bg {
+      background-color: #0A0809;
+      background-image:
+        radial-gradient(460px 260px at 8% 0%, rgba(255, 122, 26, 0.06), transparent 72%),
+        radial-gradient(360px 220px at 2% 6%, rgba(255, 0, 85, 0.04), transparent 70%);
+    }
+    .panel-surface {
+      background-color: #120F11;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+    }
+    .recessed-well {
+      background-color: #0D0B0C;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+    }
+    .negative-well {
+      background-color: rgba(255, 0, 85, 0.06);
+      border: 1px solid rgba(255, 77, 121, 0.18);
+      border-radius: 10px;
+    }
+    .control-btn {
+      border-radius: 10px;
+    }
+    /* Custom subtle dark scrollbar */
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-[1024px] w-full caelum-canvas-bg text-[#EFF8FF] overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] lg:h-[1024px] w-full flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen|||lg:h-[1024px]===lg:h-screen">
+
+    <!-- 1. UNIFIED TOP APPLICATION BAR (Height 56px, 20px side padding) -->
+    <header class="h-[56px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] bg-[#0A0809]/95 flex items-center justify-between gap-4 z-30">
+      <!-- Left: Caelum cat emblem (28px) + wordmark + v2.2 pill -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center overflow-hidden shrink-0">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNhdENsb3NlR3JhZCIgeDE9IjEwJSIgeTE9IjEwJSIgeDI9IjkwJSIgeTI9IjkwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRkI4NzgiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjRkY3QTFBIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRjAwNTUiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgoKICAgIDxtYXNrIGlkPSJjYXRDbG9zZUV5ZXMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0id2hpdGUiIC8+CiAgICAgIDwhLS0gQmlnIExlZnQgRXllIChPcGVuKSAtLT4KICAgICAgPGVsbGlwc2UgY3g9IjE2NCIgY3k9IjMwNCIgcng9IjQ0IiByeT0iNTAiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8IS0tIEJpZyBSaWdodCBFeWUgKEhhcHB5IFdpbmspIC0tPgogICAgICA8cGF0aCBkPSJNIDI5MiAzMTYgUSAzNDYgMjU0IDQwMCAzMTYiCiAgICAgICAgICAgIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICAgIDwvbWFzaz4KICA8L2RlZnM+CgogIDwhLS0gQ2xvc2UtdXAgTWluaW1hbCBDYXQgRWFycyArIEV5ZXMgU2lsaG91ZXR0ZSAtLT4KICA8cGF0aCBkPSIKICAgIE0gMjggMjkyCiAgICBDIDIwIDIwMiwgMzAgNzgsIDY2IDU2CiAgICBDIDEwMCAzNiwgMTUyIDk0LCAxOTIgMTM4CiAgICBDIDIzNCAxMjYsIDI3OCAxMjYsIDMyMCAxMzgKICAgIEMgMzYwIDk0LCA0MTIgMzYsIDQ0NiA1NgogICAgQyA0ODIgNzgsIDQ5MiAyMDIsIDQ4NCAyOTIKICAgIEMgNDkyIDM2OCwgNDY0IDQzMiwgMzk2IDQ1MAogICAgQyAzNDAgNDY0LCAxNzIgNDY0LCAxMTYgNDUwCiAgICBDIDQ4IDQzMiwgMjAgMzY4LCAyOCAyOTIKICAgIFoiCiAgICBmaWxsPSJ1cmwoI2NhdENsb3NlR3JhZCkiCiAgICBtYXNrPSJ1cmwoI2NhdENsb3NlRXllcykiIC8+CgogIDwhLS0gQm9sZCBDcmlzcCBDYXRjaGxpZ2h0IG9uIE9wZW4gRXllIC0tPgogIDxjaXJjbGUgY3g9IjE0OCIgY3k9IjI4MiIgcj0iMTUiIGZpbGw9IiNFRkY4RkYiIC8+Cjwvc3ZnPgo=" alt="Caelum Logo" class="w-6 h-6 object-contain">
+        </div>
+        <span class="text-[16px] font-semibold tracking-tight text-[#EFF8FF]">Caelum</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-mono text-[#9E969A] tabular-nums">v2.2</span>
+      </div>
+
+      <!-- Center: Integrated 6-tab segmented navigation pill -->
+      <nav aria-label="Workspace Sections" class="hidden md:flex items-center p-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] gap-1">
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="network" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Nodes</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full bg-[#FF7A1A] text-[#0A0809] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="aperture" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+          <span>Studio</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Magic</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="workflow" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Flow</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="trending-up" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Trends</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="history" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>History</span>
+        </button>
+      </nav>
+
+      <!-- Right: Compact utility cluster -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" title="Collapse to Side Panel" class="h-8 px-2.5 control-btn bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="panel-right-close" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span class="hidden sm:inline">Side Panel</span>
+        </button>
+        <button type="button" title="Settings" class="w-8 h-8 control-btn bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] flex items-center justify-center">
+          <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. TWO-PANE SPLIT WORKSPACE (fills calc(100vh - 56px), 16px outer padding, 16px column gap) -->
+    <main class="flex-1 min-h-0 p-4 grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4">
+
+      <!-- LEFT PANE — CONTROL & QUEUE RAIL (Fixed 400px on desktop, vertical flex stack, 12px gap) -->
+      <aside class="flex flex-col gap-3 min-h-0">
+
+        <!-- Card 1: Source & Capture -->
+        <section class="panel-surface p-3.5 flex flex-col gap-3 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">INPUT SOURCE</span>
+            <div class="p-0.5 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] inline-flex items-center gap-0.5">
+              <button type="button" data-source="scrape" class="source-tab px-2.5 py-1 rounded-full bg-[#1A1518] text-[#EFF8FF] text-[11px] font-medium">Scrape Page</button>
+              <button type="button" data-source="upload" class="source-tab px-2.5 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] text-[11px] font-medium">Upload File</button>
+            </div>
+          </div>
+
+          <button type="button" id="scan-tab-btn" class="h-[38px] w-full px-3 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.10)] text-[#EFF8FF] text-xs font-medium flex items-center justify-between">
+            <span class="inline-flex items-center gap-2">
+              <i data-lucide="scan-search" class="w-4 h-4 text-[#FF7A1A]" stroke-width="1.5"></i>
+              <span>Scan Active Tab Images</span>
+            </span>
+            <kbd class="px-1.5 py-0.5 rounded bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[10px] font-mono text-[#9E969A]">⌘⇧S</kbd>
+          </button>
+
+          <div class="flex items-center justify-between pt-0.5">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-[#EFF8FF]">Adobe Stock Metadata</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9E969A]">Tags + EXIF</span>
+            </div>
+            <button type="button" id="metadata-toggle" aria-pressed="true" class="w-9 h-5 rounded-full bg-[#FF7A1A] p-0.5 flex items-center justify-end transition-colors">
+              <span class="w-4 h-4 rounded-full bg-[#0A0809]"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Card 2: Reference Queue (Flexible height, min 220px) -->
+        <section class="panel-surface p-3.5 flex flex-col gap-3 flex-1 min-h-[220px]">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2">
+              <h2 class="text-[13px] font-semibold text-[#EFF8FF]">Reference Queue</h2>
+              <span id="queue-counter" class="px-2 py-0.5 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[11px] font-mono text-[#9E969A] tabular-nums">3 / 8 selected</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <button type="button" id="queue-all-btn" class="text-[#9E969A] hover:text-[#EFF8FF] font-medium">All</button>
+              <span class="text-[#6E666A]">·</span>
+              <button type="button" id="queue-clear-btn" class="text-[#9E969A] hover:text-[#EFF8FF] font-medium">Clear</button>
+            </div>
+          </div>
+
+          <div id="queue-grid" class="grid grid-cols-3 gap-2.5 overflow-y-auto thin-scroll pr-0.5">
+            <!-- Selected 1 -->
+            <button type="button" data-selected="true" class="queue-item group relative aspect-square rounded-[10px] overflow-hidden border-2 border-[#FF7A1A] bg-[#0D0B0C]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBJn_Ma-klwUbHlp9wkCS5iQ8uwa981bAIkAuBZb91eszXbJ8gp7K_I5pA4QtSaC4dJasHanqT8oRoDDLRFl-lctgULYRPFMpBxxdK5IxWOi0lzc7pPlnmQBISrtp7fa0vvBhmRe44CynfAvSEVvSKjU3hR_NZ_3oQ2f1IbGRQfOq0Nc0PAiIklIlWduih3V7OdFCHX0rPtBgR6VPRSD9m5TlApqgl3y2jBEetOo3GdLCBvEQlGNlk-l9AwEA" alt="Brutalist concrete gallery" class="w-full h-full object-cover">
+              <span class="queue-check absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#FF7A1A] text-[#0A0809] flex items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3" stroke-width="2.25"></i>
+              </span>
+            </button>
+            <!-- Selected 2 -->
+            <button type="button" data-selected="true" class="queue-item group relative aspect-square rounded-[10px] overflow-hidden border-2 border-[#FF7A1A] bg-[#0D0B0C]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCiNK2t1YSOo62lDoc4_2KTh0dYXZxPSAl0vFVYnBm6PCDFIBp6GzOVpNIUxmzpgNZUt9MFjbOhBiUhFuqJQEgLBjE_GJiL8bYk-4pVEalhX22uNuDmpWtoOF76VsrEE2FKpl4j7xrfVjKyBXoFMEcKqwvmzP3eMx1JbbKksHeCz42n-uY-KBSUHgOsOsRi67x4o_9qZUzvb0fzAmsS65MR5-tD60VFVpyo80au2095T80pnNr_lg" alt="Minimalist ceramic vessel" class="w-full h-full object-cover">
+              <span class="queue-check absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#FF7A1A] text-[#0A0809] flex items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3" stroke-width="2.25"></i>
+              </span>
+            </button>
+            <!-- Selected 3 -->
+            <button type="button" data-selected="true" class="queue-item group relative aspect-square rounded-[10px] overflow-hidden border-2 border-[#FF7A1A] bg-[#0D0B0C]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBb0eQAyNmJ97YnBpswJvc4Ls3z-gJipMfkMV9JE2MvvsLrXQZ6dc79HSlWhHDsVqAGaXSiqJU_it3JyS3Wh6Zdz7nSqoAl5tYRyeIk9xhw5nLM6zh9nczQg3eKg8bSOX_LKMDOzrtJ3AIXhbPNSncKl7Q7qzKUPtZGxkH8jy0mY01kAvxlPdS_OPk2-BvqvuR2HmXCPyu3yVACzvYY98f9DQ_ZJRRCxckZ6lLdh-JHH1uHgw" alt="Editorial luxury timepiece" class="w-full h-full object-cover">
+              <span class="queue-check absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#FF7A1A] text-[#0A0809] flex items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3" stroke-width="2.25"></i>
+              </span>
+            </button>
+            <!-- Unselected 4 -->
+            <button type="button" data-selected="false" class="queue-item group relative aspect-square rounded-[10px] overflow-hidden border border-[rgba(255,255,255,0.09)] hover:border-[rgba(255,255,255,0.22)] bg-[#0D0B0C]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBXxVJ49J6tDZpjuP-6NYJ8VSpjhA4ezIl-AImz9PCj2b5ecNmn5tCzUHkSy9qG7XAT2yTEPeQSRGSRK4mCLKtQMADQORi2GuTFm-o6KGl4sD8l2QNIgss0Fx25emk7c_30IdMAAKGR-beJogBCWg_-LLdkWr8tHeF0FeQ_BGHPqJAEakWb8-MFJ30tSpc1ZOQ7YcQJhBPbyqQtzvjnVKKviHjnZx5uNI_W7pol1pd9HGL6UIHa7wZQ" alt="Amber glass skincare bottle" class="w-full h-full object-cover opacity-80 group-hover:opacity-100">
+              <span class="queue-check hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#FF7A1A] text-[#0A0809] items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3" stroke-width="2.25"></i>
+              </span>
+            </button>
+            <!-- Unselected 5 -->
+            <button type="button" data-selected="false" class="queue-item group relative aspect-square rounded-[10px] overflow-hidden border border-[rgba(255,255,255,0.09)] hover:border-[rgba(255,255,255,0.22)] bg-[#0D0B0C]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCOhOB47uy06c9CaJkwSc4WjvXCnxxQhnT7c91cIcusSWc7_GsFpfFprJaw3zclPWIBXneRD6FPdrBx0hbKURttUkouQKAuVvzZ5F31S_Ev3t9e2b8Ib96PZmhyvpU3ujoTLhNDL1D_9Hn4qE5eTrCaKyr9VA5PTXmcq5-0k2e1-HpxgNUCjWbFV_2QqdQSvIe5VXf_bTtyUzb7ElZLhaM426in6EgZBQ2yZnT2QofmN0-HngdQtNTxYp4" alt="Matte studio headphones" class="w-full h-full object-cover opacity-80 group-hover:opacity-100">
+              <span class="queue-check hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#FF7A1A] text-[#0A0809] items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3" stroke-width="2.25"></i>
+              </span>
+            </button>
+            <!-- Unselected 6 -->
+            <button type="button" data-selected="false" class="queue-item group relative aspect-square rounded-[10px] overflow-hidden border border-[rgba(255,255,255,0.09)] hover:border-[rgba(255,255,255,0.22)] bg-[#0D0B0C]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfMWhXyAXQ3R0dcq_BrNs7LWMebnIfslAQTugGJaS5qPiCG4CFQBZyBSNNNPr0X8k0B__2mXfd_Zmp2MYq4BbA5AP80E92yHPtTZ4DEv7CA3s20qLIpQXyxzmneeyBk30netV_4p6R9lPKMt8TMqymOgvCxo6EzjyJqOcpHRLRRRqZonY0hBkJIJRQSV8KBYFsCgCTCLwgegCbZgUYFGC1QFhxge3brZdLgADAjVHQy2i0nb0YUmUMudg" alt="Rainy neon alleyway" class="w-full h-full object-cover opacity-80 group-hover:opacity-100">
+              <span class="queue-check hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#FF7A1A] text-[#0A0809] items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3" stroke-width="2.25"></i>
+              </span>
+            </button>
+            <!-- Inline Drop Slot -->
+            <button type="button" class="col-span-3 h-12 rounded-[10px] border border-dashed border-[rgba(255,255,255,0.14)] hover:border-[#FF7A1A]/60 bg-[#0D0B0C] text-[11px] text-[#9E969A] hover:text-[#EFF8FF] flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+              <span>Drop or paste image</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Card 3: Generation Controls (Pinned at bottom of Left Rail) -->
+        <section class="panel-surface p-3.5 flex flex-col gap-3 shrink-0">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">MODE</span>
+              <div class="h-9 p-1 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] grid grid-cols-2 gap-1">
+                <button type="button" data-mode="Image" class="mode-tab rounded-full bg-[#1A1518] text-[#EFF8FF] text-xs font-medium">Image</button>
+                <button type="button" data-mode="Video" class="mode-tab rounded-full text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium">Video</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">STYLE</span>
+              <button type="button" class="h-9 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.16)] text-xs text-[#EFF8FF] flex items-center justify-between gap-1.5">
+                <span class="truncate">Auto (Match Reference)</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#9E969A] shrink-0" stroke-width="1.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="enhance-btn" class="h-[38px] px-3.5 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.10)] text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 shrink-0">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5 text-[#9E969A]" stroke-width="1.5"></i>
+              <span>Enhance</span>
+            </button>
+            <button type="button" id="generate-btn" class="h-[38px] flex-1 px-4 control-btn bg-[#FF7A1A] hover:bg-[#FF9240] text-[#0A0809] text-xs font-semibold inline-flex items-center justify-center gap-2">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="2"></i>
+              <span>Generate Prompts</span>
+            </button>
+          </div>
+        </section>
+
+      </aside>
+
+      <!-- RIGHT PANE — LIVE STUDIO OUTPUT STAGE (Scrollable inner canvas) -->
+      <section class="panel-surface flex flex-col min-h-0 overflow-hidden">
+
+        <!-- Stage Header Bar -->
+        <div class="px-5 py-3.5 border-b border-[rgba(255,255,255,0.08)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-[15px] font-semibold text-[#EFF8FF]">Generated Prompts</h1>
+            <span id="stage-badge" class="px-2.5 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[11px] font-medium text-[#9E969A] tabular-nums">3 References • Image Mode</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="toggle-empty-btn" class="h-8 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] hover:bg-[#1A1518] text-xs text-[#9E969A] hover:text-[#EFF8FF] inline-flex items-center gap-1.5">
+              <i data-lucide="layout" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+              <span>Empty State</span>
+            </button>
+            <button type="button" class="h-8 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] hover:bg-[#1A1518] text-xs text-[#EFF8FF] inline-flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-[#9E969A]" stroke-width="1.5"></i>
+              <span>Copy All</span>
+            </button>
+            <button type="button" class="h-8 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] hover:bg-[#1A1518] text-xs text-[#EFF8FF] inline-flex items-center gap-1.5">
+              <i data-lucide="braces" class="w-3.5 h-3.5 text-[#9E969A]" stroke-width="1.5"></i>
+              <span>Export JSON</span>
+            </button>
+            <button type="button" id="clear-output-btn" class="h-8 px-2.5 control-btn bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] hover:bg-[#1A1518] text-xs text-[#9E969A] hover:text-[#EFF8FF] inline-flex items-center gap-1.5">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+              <span>Clear Output</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Output Feed (Live State) -->
+        <div id="output-feed" class="flex-1 overflow-y-auto thin-scroll p-5 flex flex-col gap-4">
+
+          <!-- Prompt Card #01 -->
+          <article class="recessed-well p-4 flex flex-col gap-4">
+            <!-- Top Strip -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBJn_Ma-klwUbHlp9wkCS5iQ8uwa981bAIkAuBZb91eszXbJ8gp7K_I5pA4QtSaC4dJasHanqT8oRoDDLRFl-lctgULYRPFMpBxxdK5IxWOi0lzc7pPlnmQBISrtp7fa0vvBhmRe44CynfAvSEVvSKjU3hR_NZ_3oQ2f1IbGRQfOq0Nc0PAiIklIlWduih3V7OdFCHX0rPtBgR6VPRSD9m5TlApqgl3y2jBEetOo3GdLCBvEQlGNlk-l9AwEA" alt="Ref #01" class="w-10 h-10 rounded-[8px] object-cover border border-[rgba(255,255,255,0.10)] shrink-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-[#FF7A1A]/15 border border-[#FF7A1A]/40 text-[#FF7A1A] text-[11px] font-mono font-semibold tabular-nums">#01</span>
+                  <span class="text-xs font-medium text-[#EFF8FF]">queue_architecture.jpg</span>
+                  <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] font-mono text-[#9E969A]">Nemotron 3.5 VL</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="h-7 px-2.5 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] font-medium text-[#EFF8FF] inline-flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3 h-3 text-[#9E969A]" stroke-width="1.5"></i>
+                  <span>Copy Prompt</span>
+                </button>
+                <button type="button" class="h-7 px-2.5 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] font-medium text-[#9E969A] hover:text-[#EFF8FF] inline-flex items-center gap-1.5">
+                  <i data-lucide="shield-ban" class="w-3 h-3" stroke-width="1.5"></i>
+                  <span>Copy Negative</span>
+                </button>
+                <button type="button" class="h-7 px-2.5 control-btn bg-[#FF7A1A]/15 hover:bg-[#FF7A1A]/25 border border-[#FF7A1A]/35 text-[11px] font-medium text-[#FF7A1A] inline-flex items-center gap-1.5">
+                  <i data-lucide="arrow-up-right" class="w-3 h-3" stroke-width="1.75"></i>
+                  <span>Send to Flow</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Section 1: PROMPT -->
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">PROMPT</span>
+              <p class="text-[13px] leading-[1.55] text-[#EFF8FF] max-w-[68ch]">
+                Monolithic brutalist concrete gallery interior bathed in low-angle late-afternoon amber sunlight, sharp geometric light shafts cutting across honed travertine flooring, raw board-formed concrete walls with subtle micro-pitting, 35mm architectural editorial photography, f/5.6 deep focus, natural dynamic range, subtle atmospheric dust motes, zero artificial color grading.
+              </p>
+            </div>
+
+            <!-- Section 2: NEGATIVE PROMPT -->
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">NEGATIVE PROMPT</span>
+              <div class="negative-well px-3 py-2 text-xs leading-relaxed text-[#E2B7C1] max-w-[68ch]">
+                oversaturated HDR, neon purple haze, plastic CGI surfaces, distorted perspective lines, people, watermark, text overlay, lens flare artifacts
+              </div>
+            </div>
+
+            <!-- Section 3: ADOBE STOCK METADATA -->
+            <div class="pt-3 border-t border-[rgba(255,255,255,0.07)] flex flex-col gap-2.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">ADOBE STOCK METADATA</span>
+              <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,260px)_minmax(0,1fr)] gap-3">
+                <div class="bg-[#120F11] border border-[rgba(255,255,255,0.08)] rounded-[10px] p-2.5 flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="block text-[10px] font-mono uppercase text-[#6E666A] mb-1">TITLE</span>
+                    <p class="text-xs text-[#EFF8FF] leading-snug">Minimalist brutalist concrete gallery with warm afternoon sunlight shadows</p>
+                  </div>
+                  <button type="button" title="Copy Title" class="p-1 text-[#9E969A] hover:text-[#EFF8FF] shrink-0">
+                    <i data-lucide="copy" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+                  </button>
+                </div>
+
+                <div class="bg-[#120F11] border border-[rgba(255,255,255,0.08)] rounded-[10px] p-2.5 flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-mono uppercase text-[#6E666A]">KEYWORDS (28)</span>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-medium text-[#EFF8FF] hover:border-[#FF7A1A]/50">Copy All Tags</button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">brutalist architecture</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">concrete gallery</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">warm sunlight</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">minimalist interior</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">travertine</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[11px] font-mono text-[#6E666A]">+23 more</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Prompt Card #02 -->
+          <article class="recessed-well p-4 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCiNK2t1YSOo62lDoc4_2KTh0dYXZxPSAl0vFVYnBm6PCDFIBp6GzOVpNIUxmzpgNZUt9MFjbOhBiUhFuqJQEgLBjE_GJiL8bYk-4pVEalhX22uNuDmpWtoOF76VsrEE2FKpl4j7xrfVjKyBXoFMEcKqwvmzP3eMx1JbbKksHeCz42n-uY-KBSUHgOsOsRi67x4o_9qZUzvb0fzAmsS65MR5-tD60VFVpyo80au2095T80pnNr_lg" alt="Ref #02" class="w-10 h-10 rounded-[8px] object-cover border border-[rgba(255,255,255,0.10)] shrink-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-[#FF7A1A]/15 border border-[#FF7A1A]/40 text-[#FF7A1A] text-[11px] font-mono font-semibold tabular-nums">#02</span>
+                  <span class="text-xs font-medium text-[#EFF8FF]">queue_ceramic.jpg</span>
+                  <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] font-mono text-[#9E969A]">Nemotron 3.5 VL</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="h-7 px-2.5 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] font-medium text-[#EFF8FF] inline-flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3 h-3 text-[#9E969A]" stroke-width="1.5"></i>
+                  <span>Copy Prompt</span>
+                </button>
+                <button type="button" class="h-7 px-2.5 control-btn bg-[#1A1518] hover:bg-[#241E21] border border-[rgba(255,255,255,0.09)] text-[11px] font-medium text-[#9E969A] hover:text-[#EFF8FF] inline-flex items-center gap-1.5">
+                  <i data-lucide="shield-ban" class="w-3 h-3" stroke-width="1.5"></i>
+                  <span>Copy Negative</span>
+                </button>
+                <button type="button" class="h-7 px-2.5 control-btn bg-[#FF7A1A]/15 hover:bg-[#FF7A1A]/25 border border-[#FF7A1A]/35 text-[11px] font-medium text-[#FF7A1A] inline-flex items-center gap-1.5">
+                  <i data-lucide="arrow-up-right" class="w-3 h-3" stroke-width="1.75"></i>
+                  <span>Send to Flow</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">PROMPT</span>
+              <p class="text-[13px] leading-[1.55] text-[#EFF8FF] max-w-[68ch]">
+                Hand-thrown matte stoneware ceramic vessel resting on a weathered limestone plinth, soft diffused north-facing window light casting gentle tonal gradients across unglazed clay texture, 85mm macro still life lens, shallow depth of field, quiet wabi-sabi studio composition, authentic film grain.
+              </p>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">NEGATIVE PROMPT</span>
+              <div class="negative-well px-3 py-2 text-xs leading-relaxed text-[#E2B7C1] max-w-[68ch]">
+                glossy porcelain shine, harsh studio strobe, cluttered background, CGI render look, logo, signature
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[rgba(255,255,255,0.07)] flex flex-col gap-2.5">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">ADOBE STOCK METADATA</span>
+              <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,260px)_minmax(0,1fr)] gap-3">
+                <div class="bg-[#120F11] border border-[rgba(255,255,255,0.08)] rounded-[10px] p-2.5 flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="block text-[10px] font-mono uppercase text-[#6E666A] mb-1">TITLE</span>
+                    <p class="text-xs text-[#EFF8FF] leading-snug">Artisanal matte ceramic vase on limestone plinth in soft natural light</p>
+                  </div>
+                  <button type="button" title="Copy Title" class="p-1 text-[#9E969A] hover:text-[#EFF8FF] shrink-0">
+                    <i data-lucide="copy" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+                  </button>
+                </div>
+
+                <div class="bg-[#120F11] border border-[rgba(255,255,255,0.08)] rounded-[10px] p-2.5 flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-mono uppercase text-[#6E666A]">KEYWORDS (24)</span>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-medium text-[#EFF8FF] hover:border-[#FF7A1A]/50">Copy All Tags</button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">artisan ceramic</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">wabi sabi</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">natural light</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[11px] text-[#9E969A]">minimalist still life</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#0D0B0C] border border-[rgba(255,255,255,0.08)] text-[11px] font-mono text-[#6E666A]">+20 more</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- Refined Empty State (Hidden by default, toggleable via Empty State / Clear Output) -->
+        <div id="empty-state" class="hidden flex-1 p-6 flex items-center justify-center">
+          <div class="w-full max-w-[540px] recessed-well p-8 border-dashed border-[rgba(255,255,255,0.14)] flex flex-col items-center text-center gap-5">
+            <div class="w-12 h-12 rounded-[12px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center text-[#FF7A1A]">
+              <i data-lucide="sparkles" class="w-5 h-5" stroke-width="1.5"></i>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <h2 class="text-[15px] font-semibold text-[#EFF8FF]">Ready to extract 8-layer forensic prompts</h2>
+              <p class="text-xs text-[#9E969A] max-w-[44ch] leading-relaxed">
+                Select references from the queue on the left or drop an image directly here to generate prompts and Adobe Stock metadata.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+              <span class="px-2.5 py-1 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[#EFF8FF]">1. Scan or Drop Image</span>
+              <span class="text-[#6E666A]">→</span>
+              <span class="px-2.5 py-1 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[#EFF8FF]">2. Pick Mode &amp; Style</span>
+              <span class="text-[#6E666A]">→</span>
+              <span class="px-2.5 py-1 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[#EFF8FF]">3. Generate 8-Layer Prompt</span>
+            </div>
+            <div class="pt-2 border-t border-[rgba(255,255,255,0.07)] w-full flex flex-wrap items-center justify-center gap-2">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A] mr-1">RECENT:</span>
+              <button type="button" class="recent-load-btn px-2.5 py-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:border-[#FF7A1A]/50 text-[11px] text-[#9E969A] hover:text-[#EFF8FF]">Brutalist Concrete Batch</button>
+              <button type="button" class="recent-load-btn px-2.5 py-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:border-[#FF7A1A]/50 text-[11px] text-[#9E969A] hover:text-[#EFF8FF]">Ceramic Still Life</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      // Source segmented tabs
+      document.querySelectorAll('.source-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.source-tab').forEach((b) => {
+            b.classList.remove('bg-[#1A1518]', 'text-[#EFF8FF]');
+            b.classList.add('text-[#9E969A]');
+          });
+          btn.classList.add('bg-[#1A1518]', 'text-[#EFF8FF]');
+          btn.classList.remove('text-[#9E969A]');
+        });
+      });
+
+      // Metadata toggle
+      const metaToggle = document.getElementById('metadata-toggle');
+      metaToggle.addEventListener('click', () => {
+        const on = metaToggle.getAttribute('aria-pressed') === 'true';
+        metaToggle.setAttribute('aria-pressed', String(!on));
+        metaToggle.classList.toggle('bg-[#FF7A1A]', !on);
+        metaToggle.classList.toggle('bg-[#241E21]', on);
+        metaToggle.classList.toggle('justify-end', !on);
+        metaToggle.classList.toggle('justify-start', on);
+      });
+
+      // Queue selection counter
+      const counterEl = document.getElementById('queue-counter');
+      const stageBadge = document.getElementById('stage-badge');
+      let currentMode = 'Image';
+      function updateQueueUI() {
+        const items = document.querySelectorAll('.queue-item');
+        const selected = Array.from(items).filter((i) => i.dataset.selected === 'true').length;
+        counterEl.textContent = `${selected} / 8 selected`;
+        stageBadge.textContent = `${selected} References • ${currentMode} Mode`;
+      }
+      document.querySelectorAll('.queue-item').forEach((item) => {
+        item.addEventListener('click', () => {
+          const isSelected = item.dataset.selected === 'true';
+          item.dataset.selected = String(!isSelected);
+          item.classList.toggle('border-2', !isSelected);
+          item.classList.toggle('border-[#FF7A1A]', !isSelected);
+          item.classList.toggle('border', isSelected);
+          item.classList.toggle('border-[rgba(255,255,255,0.09)]', isSelected);
+          const chk = item.querySelector('.queue-check');
+          chk.classList.toggle('hidden', isSelected);
+          chk.classList.toggle('flex', !isSelected);
+          const img = item.querySelector('img');
+          img.classList.toggle('opacity-80', isSelected);
+          updateQueueUI();
+        });
+      });
+
+      document.getElementById('queue-all-btn').addEventListener('click', () => {
+        document.querySelectorAll('.queue-item').forEach((item) => {
+          item.dataset.selected = 'true';
+          item.classList.add('border-2', 'border-[#FF7A1A]');
+          item.classList.remove('border', 'border-[rgba(255,255,255,0.09)]');
+          const chk = item.querySelector('.queue-check');
+          chk.classList.remove('hidden');
+          chk.classList.add('flex');
+          item.querySelector('img').classList.remove('opacity-80');
+        });
+        updateQueueUI();
+      });
+
+      document.getElementById('queue-clear-btn').addEventListener('click', () => {
+        document.querySelectorAll('.queue-item').forEach((item) => {
+          item.dataset.selected = 'false';
+          item.classList.remove('border-2', 'border-[#FF7A1A]');
+          item.classList.add('border', 'border-[rgba(255,255,255,0.09)]');
+          const chk = item.querySelector('.queue-check');
+          chk.classList.add('hidden');
+          chk.classList.remove('flex');
+          item.querySelector('img').classList.add('opacity-80');
+        });
+        updateQueueUI();
+      });
+
+      // Mode segmented toggle
+      document.querySelectorAll('.mode-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentMode = btn.dataset.mode;
+          document.querySelectorAll('.mode-tab').forEach((b) => {
+            b.classList.remove('bg-[#1A1518]', 'text-[#EFF8FF]');
+            b.classList.add('text-[#9E969A]');
+          });
+          btn.classList.add('bg-[#1A1518]', 'text-[#EFF8FF]');
+          btn.classList.remove('text-[#9E969A]');
+          updateQueueUI();
+        });
+      });
+
+      // Output vs Empty state toggle
+      const outputFeed = document.getElementById('output-feed');
+      const emptyState = document.getElementById('empty-state');
+      function showEmpty(show) {
+        outputFeed.classList.toggle('hidden', show);
+        emptyState.classList.toggle('hidden', !show);
+      }
+      document.getElementById('toggle-empty-btn').addEventListener('click', () => {
+        showEmpty(!emptyState.classList.contains('hidden') ? false : true);
+      });
+      document.getElementById('clear-output-btn').addEventListener('click', () => showEmpty(true));
+      document.getElementById('generate-btn').addEventListener('click', () => showEmpty(false));
+      document.querySelectorAll('.recent-load-btn').forEach((b) => {
+        b.addEventListener('click', () => showEmpty(false));
+      });
+    });
+  </script>
+
+
+</body></html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caelum — Settings (Desktop Modal)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7A1A',
+        'on-primary': '#0D0303',
+        'surface': '#160A0D',
+        'on-surface': '#EFF8FF',
+        'surface-container-low': '#100608',
+        'surface-container': '#1C0D11',
+        'surface-container-high': '#241116',
+        'surface-hover': '#331820',
+        'bg-canvas': '#0D0303',
+        'bg-surface': '#160A0D',
+        'bg-well': '#100608',
+        'bg-elevated': '#241116',
+        'bg-hover': '#331820',
+        'accent-lime': '#FF7A1A',
+        'accent-lime-hover': '#FF9E4D',
+        'accent-crimson': '#FF0055',
+        'accent-ice': '#EFF8FF',
+        'accent-ink': '#0D0303',
+        'text-primary': '#EFF8FF',
+        'text-secondary': '#B8B3B8',
+        'text-muted': '#8E8489',
+        'outline': '#8E8489',
+        'error': '#FF4D79',
+        'on-error': '#0D0303',
+        'status-error': '#FF4D79',
+      },
+      borderRadius: {
+        'sm': '10px',
+        'DEFAULT': '14px',
+        'md': '16px',
+        'lg': '18px',
+        'xl': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'panel-pad': '12px',
+        'card-gap': '10px',
+        'card-pad': '14px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-xs': ['10.5px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['10px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press-active': '100ms',
+        'tab-enter': '220ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'press-active': '0ms',
+        'tab-enter': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'press-active': 'ease-out',
+        'tab-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0A0809;
+      color: #EFF8FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .caelum-canvas-bg {
+      background-color: #0A0809;
+      background-image:
+        radial-gradient(460px 260px at 8% 0%, rgba(255, 122, 26, 0.06), transparent 72%),
+        radial-gradient(360px 220px at 2% 6%, rgba(255, 0, 85, 0.04), transparent 70%);
+    }
+    .panel-surface {
+      background-color: #120F11;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+    }
+    .recessed-well {
+      background-color: #0D0B0C;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+    }
+    .control-btn {
+      border-radius: 10px;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-[1024px] w-full caelum-canvas-bg text-[#EFF8FF] overflow-hidden relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="h-[1024px] w-full flex flex-col" data-stitch-vh="h-[1024px]===h-screen">
+
+    <!-- 1. UNIFIED TOP APPLICATION BAR (DIMMED CONTEXT) -->
+    <header class="h-[56px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] bg-[#0A0809]/95 flex items-center justify-between gap-4 z-10">
+      <div class="flex items-center gap-2.5 min-w-0 opacity-60">
+        <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center overflow-hidden shrink-0">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNhdENsb3NlR3JhZCIgeDE9IjEwJSIgeTE9IjEwJSIgeDI9IjkwJSIgeTI9IjkwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRkI4NzgiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjRkY3QTFBIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRjAwNTUiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgoKICAgIDxtYXNrIGlkPSJjYXRDbG9zZUV5ZXMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0id2hpdGUiIC8+CiAgICAgIDwhLS0gQmlnIExlZnQgRXllIChPcGVuKSAtLT4KICAgICAgPGVsbGlwc2UgY3g9IjE2NCIgY3k9IjMwNCIgcng9IjQ0IiByeT0iNTAiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8IS0tIEJpZyBSaWdodCBFeWUgKEhhcHB5IFdpbmspIC0tPgogICAgICA8cGF0aCBkPSJNIDI5MiAzMTYgUSAzNDYgMjU0IDQwMCAzMTYiCiAgICAgICAgICAgIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICAgIDwvbWFzaz4KICA8L2RlZnM+CgogIDwhLS0gQ2xvc2UtdXAgTWluaW1hbCBDYXQgRWFycyArIEV5ZXMgU2lsaG91ZXR0ZSAtLT4KICA8cGF0aCBkPSIKICAgIE0gMjggMjkyCiAgICBDIDIwIDIwMiwgMzAgNzgsIDY2IDU2CiAgICBDIDEwMCAzNiwgMTUyIDk0LCAxOTIgMTM4CiAgICBDIDIzNCAxMjYsIDI3OCAxMjYsIDMyMCAxMzgKICAgIEMgMzYwIDk0LCA0MTIgMzYsIDQ0NiA1NgogICAgQyA0ODIgNzgsIDQ5MiAyMDIsIDQ4NCAyOTIKICAgIEMgNDkyIDM2OCwgNDY0IDQzMiwgMzk2IDQ1MAogICAgQyAzNDAgNDY0LCAxNzIgNDY0LCAxMTYgNDUwCiAgICBDIDQ4IDQzMiwgMjAgMzY4LCAyOCAyOTIKICAgIFoiCiAgICBmaWxsPSJ1cmwoI2NhdENsb3NlR3JhZCkiCiAgICBtYXNrPSJ1cmwoI2NhdENsb3NlRXllcykiIC8+CgogIDwhLS0gQm9sZCBDcmlzcCBDYXRjaGxpZ2h0IG9uIE9wZW4gRXllIC0tPgogIDxjaXJjbGUgY3g9IjE0OCIgY3k9IjI4MiIgcj0iMTUiIGZpbGw9IiNFRkY4RkYiIC8+Cjwvc3ZnPgo=" alt="Caelum Logo" class="w-6 h-6 object-contain">
+        </div>
+        <span class="text-[16px] font-semibold tracking-tight text-[#EFF8FF]">Caelum</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-mono text-[#9E969A] tabular-nums">v2.2</span>
+      </div>
+
+      <nav aria-label="Workspace Sections" class="hidden md:flex items-center p-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] gap-1 opacity-55">
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="network" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Nodes</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full bg-[#FF7A1A] text-[#0A0809] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="aperture" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+          <span>Studio</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Magic</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="workflow" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Flow</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="trending-up" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>Trends</span>
+        </button>
+        <button type="button" class="px-3.5 py-1 rounded-full text-[#9E969A] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="history" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span>History</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" class="h-8 px-2.5 control-btn bg-[#120F11] border border-[rgba(255,255,255,0.09)] text-[#9E969A] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap opacity-60">
+          <i data-lucide="panel-right-close" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+          <span class="hidden sm:inline">Side Panel</span>
+        </button>
+        <button type="button" title="Settings Active" class="w-8 h-8 control-btn bg-[#FF7A1A]/15 border border-[#FF7A1A]/60 text-[#FF7A1A] flex items-center justify-center z-40">
+          <i data-lucide="settings" class="w-4 h-4" stroke-width="1.75"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. BACKGROUND WORKSPACE CONTEXT (MUTED UNDER OVERLAY) -->
+    <main class="flex-1 min-h-0 p-4 grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4 opacity-35 pointer-events-none select-none">
+      <aside class="flex flex-col gap-3">
+        <div class="panel-surface p-3.5 h-36"></div>
+        <div class="panel-surface p-3.5 flex-1"></div>
+        <div class="panel-surface p-3.5 h-28"></div>
+      </aside>
+      <section class="panel-surface p-5 flex flex-col gap-4">
+        <div class="h-9 w-64 recessed-well"></div>
+        <div class="h-44 recessed-well"></div>
+        <div class="h-32 recessed-well"></div>
+      </section>
+    </main>
+
+    <!-- 3. MODAL BACKDROP + SETTINGS DIALOG -->
+    <div class="fixed inset-0 top-[56px] bg-[#0A0809]/75 flex items-center justify-center p-6 z-30">
+      <div role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" class="w-full max-w-[820px] h-[640px] max-h-[calc(1024px-96px)] panel-surface flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)]" data-stitch-vh="max-h-[calc(1024px-96px)]===max-h-[calc(100vh-96px)]">
+
+        <!-- Modal Header -->
+        <div class="h-[54px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.09)] flex items-center justify-center text-[#FF7A1A]">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            </div>
+            <div>
+              <h1 id="settingsModalTitle" class="text-[14px] font-semibold text-[#EFF8FF]">Workspace Settings</h1>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.08)] text-[10px] font-mono text-[#9E969A]">Extension v2.2</span>
+          </div>
+          <button id="btnCloseModal" type="button" title="Close Settings" class="w-8 h-8 control-btn bg-[#1A1518] border border-[rgba(255,255,255,0.09)] hover:border-[rgba(255,255,255,0.2)] text-[#9E969A] hover:text-[#EFF8FF] flex items-center justify-center transition-colors">
+            <i data-lucide="x" class="w-4 h-4" stroke-width="1.5"></i>
+          </button>
+        </div>
+
+        <!-- Modal Body: Left Category Nav + Right Settings Content -->
+        <div class="flex-1 min-h-0 grid grid-cols-[210px_minmax(0,1fr)]">
+
+          <!-- Left Category Sidebar -->
+          <nav aria-label="Settings Categories" class="border-r border-[rgba(255,255,255,0.08)] bg-[#0D0B0C]/60 p-3 flex flex-col gap-1">
+            <button type="button" data-cat="api" class="cat-btn w-full px-3 py-2 control-btn bg-[#1A1518] border border-[#FF7A1A]/40 text-[#EFF8FF] text-xs font-semibold flex items-center gap-2.5 text-left transition-colors">
+              <i data-lucide="key-round" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="1.75"></i>
+              <span>API &amp; Models</span>
+            </button>
+            <button type="button" data-cat="prompt" class="cat-btn w-full px-3 py-2 control-btn border border-transparent text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518]/60 text-xs font-medium flex items-center gap-2.5 text-left transition-colors">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+              <span>Prompt &amp; Metadata</span>
+            </button>
+            <button type="button" data-cat="flow" class="cat-btn w-full px-3 py-2 control-btn border border-transparent text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518]/60 text-xs font-medium flex items-center gap-2.5 text-left transition-colors">
+              <i data-lucide="workflow" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+              <span>Flow &amp; Extension</span>
+            </button>
+            <button type="button" data-cat="storage" class="cat-btn w-full px-3 py-2 control-btn border border-transparent text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518]/60 text-xs font-medium flex items-center gap-2.5 text-left transition-colors">
+              <i data-lucide="hard-drive" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+              <span>Storage &amp; Data</span>
+            </button>
+
+            <div class="mt-auto pt-3 border-t border-[rgba(255,255,255,0.07)] px-2">
+              <div class="text-[10px] uppercase tracking-[0.08em] text-[#6E666A]">CONNECTION</div>
+              <div class="flex items-center gap-2 mt-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#34D399]"></span>
+                <span class="text-[11px] font-mono text-[#EFF8FF]">Google Flow Ready</span>
+              </div>
+              <div class="text-[10px] font-mono text-[#6E666A] mt-0.5">bg_flow.js • active</div>
+            </div>
+          </nav>
+
+          <!-- Right Settings Panel -->
+          <div class="flex-1 min-h-0 overflow-y-auto thin-scroll p-5">
+
+            <!-- TAB 1: API & MODELS -->
+            <div id="panel-api" class="settings-panel flex flex-col gap-5">
+              <div>
+                <h2 class="text-[13px] font-semibold text-[#EFF8FF]">API Credentials &amp; Model Routing</h2>
+                <p class="text-[11.5px] text-[#9E969A] mt-0.5">Configure vision analysis and Google Flow image generation backends.</p>
+              </div>
+
+              <!-- API Key Well -->
+              <div class="recessed-well p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="apiKeyInput" class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9E969A]">OPENROUTER / GEMINI API KEY</label>
+                  <span class="px-2 py-0.5 rounded-full bg-[#34D399]/10 border border-[#34D399]/30 text-[10px] font-mono text-[#34D399]">Verified</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="relative flex-1">
+                    <input id="apiKeyInput" type="password" value="sk-or-v1-caelum-94a8f2c7b10d3e92" class="w-full h-9 pl-3 pr-9 !bg-[#120F11] border border-[rgba(255,255,255,0.09)] rounded-[10px] text-[12px] font-mono text-[#EFF8FF] focus:outline-none focus:ring-0 focus:border-[#FF7A1A]/60">
+                    <button id="btnToggleKey" type="button" title="Show/Hide Key" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6E666A] hover:text-[#EFF8FF]">
+                      <i data-lucide="eye" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+                    </button>
+                  </div>
+                  <button id="btnTestKey" type="button" class="h-9 px-3 control-btn bg-[#1A1518] border border-[rgba(255,255,255,0.09)] hover:border-[#FF7A1A]/50 text-xs font-medium text-[#EFF8FF] whitespace-nowrap transition-colors">
+                    Test Key
+                  </button>
+                </div>
+              </div>
+
+              <!-- Model Selectors -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="recessed-well p-3.5 flex flex-col gap-2">
+                  <label for="visionModelSelect" class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">VISION &amp; PROMPT MODEL</label>
+                  <select id="visionModelSelect" class="w-full h-9 px-3 !bg-[#120F11] border border-[rgba(255,255,255,0.09)] rounded-[10px] text-[12px] text-[#EFF8FF] focus:outline-none focus:ring-0 focus:border-[#FF7A1A]/60">
+                    <option selected>Nemotron 3.5 VL (Fast)</option>
+                    <option>Gemini 2.5 Pro Vision</option>
+                    <option>Claude 3.7 Sonnet</option>
+                  </select>
+                </div>
+
+                <div class="recessed-well p-3.5 flex flex-col gap-2">
+                  <label for="flowModelSelect" class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">DEFAULT FLOW GENERATOR</label>
+                  <select id="flowModelSelect" class="w-full h-9 px-3 !bg-[#120F11] border border-[rgba(255,255,255,0.09)] rounded-[10px] text-[12px] text-[#EFF8FF] focus:outline-none focus:ring-0 focus:border-[#FF7A1A]/60">
+                    <option selected>Nano Banana 2 (Imagen 3)</option>
+                    <option>Imagen 3 Ultra</option>
+                    <option>Veo 3.1 (Video)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Toggle Row -->
+              <div class="recessed-well p-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[12.5px] font-medium text-[#EFF8FF]">Fallback to Local Prompt Engine</div>
+                  <div class="text-[11px] text-[#9E969A] mt-0.5">Use cached 8-layer templates if API rate limit is reached.</div>
+                </div>
+                <button type="button" role="switch" aria-checked="true" class="toggle-switch w-10 h-5 rounded-full bg-[#FF7A1A] p-0.5 transition-colors flex items-center justify-end shrink-0">
+                  <span class="w-4 h-4 rounded-full bg-[#0A0809] shadow-sm"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 2: PROMPT & METADATA -->
+            <div id="panel-prompt" class="settings-panel hidden flex-col gap-4">
+              <div>
+                <h2 class="text-[13px] font-semibold text-[#EFF8FF]">Forensic Prompt &amp; Adobe Stock Rules</h2>
+                <p class="text-[11.5px] text-[#9E969A] mt-0.5">Control 8-layer prompt structure and automated commercial tagging.</p>
+              </div>
+
+              <div class="recessed-well p-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[12.5px] font-medium text-[#EFF8FF]">8-Layer Forensic Structure</div>
+                  <div class="text-[11px] text-[#9E969A] mt-0.5">Include subject, optics, lighting, micro-texture, and color science.</div>
+                </div>
+                <button type="button" role="switch" aria-checked="true" class="toggle-switch w-10 h-5 rounded-full bg-[#FF7A1A] p-0.5 transition-colors flex items-center justify-end shrink-0">
+                  <span class="w-4 h-4 rounded-full bg-[#0A0809]"></span>
+                </button>
+              </div>
+
+              <div class="recessed-well p-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[12.5px] font-medium text-[#EFF8FF]">Auto-Generate Adobe Stock Metadata</div>
+                  <div class="text-[11px] text-[#9E969A] mt-0.5">Append commercial title and 12–35 ranked keywords per render.</div>
+                </div>
+                <button type="button" role="switch" aria-checked="true" class="toggle-switch w-10 h-5 rounded-full bg-[#FF7A1A] p-0.5 transition-colors flex items-center justify-end shrink-0">
+                  <span class="w-4 h-4 rounded-full bg-[#0A0809]"></span>
+                </button>
+              </div>
+
+              <div class="recessed-well p-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[12.5px] font-medium text-[#EFF8FF]">Auto-Copy Prompt on Complete</div>
+                  <div class="text-[11px] text-[#9E969A] mt-0.5">Immediately copy the latest generated prompt to system clipboard.</div>
+                </div>
+                <button type="button" role="switch" aria-checked="false" class="toggle-switch w-10 h-5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.12)] p-0.5 transition-colors flex items-center justify-start shrink-0">
+                  <span class="w-4 h-4 rounded-full bg-[#9E969A]"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 3: FLOW & EXTENSION -->
+            <div id="panel-flow" class="settings-panel hidden flex-col gap-4">
+              <div>
+                <h2 class="text-[13px] font-semibold text-[#EFF8FF]">Google Flow &amp; Extension Behavior</h2>
+                <p class="text-[11.5px] text-[#9E969A] mt-0.5">Manage background queue concurrency and Chrome workspace mode.</p>
+              </div>
+
+              <div class="recessed-well p-3.5 flex flex-col gap-2">
+                <label for="flowConcurrency" class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6E666A]">CONCURRENT FLOW WORKERS</label>
+                <select id="flowConcurrency" class="w-full h-9 px-3 !bg-[#120F11] border border-[rgba(255,255,255,0.09)] rounded-[10px] text-[12px] text-[#EFF8FF] focus:outline-none focus:ring-0 focus:border-[#FF7A1A]/60">
+                  <option>2 concurrent jobs (Safe)</option>
+                  <option selected>4 concurrent jobs (Balanced)</option>
+                  <option>8 concurrent jobs (Max)</option>
+                </select>
+              </div>
+
+              <div class="recessed-well p-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[12.5px] font-medium text-[#EFF8FF]">Auto-Download Completed Renders</div>
+                  <div class="text-[11px] text-[#9E969A] mt-0.5">Save finished Flow images to Downloads/Caelum_Exports/.</div>
+                </div>
+                <button type="button" role="switch" aria-checked="true" class="toggle-switch w-10 h-5 rounded-full bg-[#FF7A1A] p-0.5 transition-colors flex items-center justify-end shrink-0">
+                  <span class="w-4 h-4 rounded-full bg-[#0A0809]"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 4: STORAGE & DATA -->
+            <div id="panel-storage" class="settings-panel hidden flex-col gap-4">
+              <div>
+                <h2 class="text-[13px] font-semibold text-[#EFF8FF]">Local Archive &amp; Cache</h2>
+                <p class="text-[11.5px] text-[#9E969A] mt-0.5">Manage extension local storage, prompt history, and thumbnail cache.</p>
+              </div>
+
+              <div class="recessed-well p-4 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[12.5px] font-medium text-[#EFF8FF]">Thumbnail &amp; Scrape Cache</div>
+                  <div class="text-[11px] font-mono text-[#9E969A] mt-0.5">14.2 MB used • 42 cached frames</div>
+                </div>
+                <button type="button" id="btnClearCache" class="h-8 px-3 control-btn bg-[#1A1518] border border-[rgba(255,255,255,0.09)] hover:border-[#FF7A1A]/50 text-xs font-medium text-[#EFF8FF]">
+                  Clear Cache
+                </button>
+              </div>
+
+              <div class="recessed-well p-4 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[12.5px] font-medium text-[#EFF8FF]">Export Workspace Backup</div>
+                  <div class="text-[11px] text-[#9E969A] mt-0.5">Download prompt history and preset configurations as JSON.</div>
+                </div>
+                <button type="button" id="btnExportBackup" class="h-8 px-3 control-btn bg-[#1A1518] border border-[rgba(255,255,255,0.09)] hover:border-[#FF7A1A]/50 text-xs font-medium text-[#EFF8FF]">
+                  Export JSON
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="h-[56px] shrink-0 px-5 border-t border-[rgba(255,255,255,0.09)] bg-[#0D0B0C]/70 flex items-center justify-between">
+          <button id="btnResetDefaults" type="button" class="text-xs font-medium text-[#9E969A] hover:text-[#EFF8FF] transition-colors">
+            Reset to defaults
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="btnCancelSettings" type="button" class="h-8 px-3.5 control-btn bg-[#1A1518] border border-[rgba(255,255,255,0.09)] hover:border-[rgba(255,255,255,0.2)] text-xs font-medium text-[#EFF8FF] transition-colors">
+              Cancel
+            </button>
+            <button id="btnSaveSettings" type="button" class="h-8 px-4 control-btn bg-[#FF7A1A] hover:bg-[#FF8C38] text-xs font-semibold text-[#0A0809] inline-flex items-center gap-1.5 transition-colors">
+              <i data-lucide="check" class="w-3.5 h-3.5" stroke-width="2"></i>
+              <span>Save Changes</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-[10px] bg-[#1A1518] border border-[#FF7A1A]/40 text-xs font-medium text-[#EFF8FF] shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="1.75"></i>
+    <span id="toastText">Settings saved</span>
+  </div>
+
+  <script>
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 1800);
+    }
+
+    // Category switching
+    document.querySelectorAll(".cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.cat;
+        document.querySelectorAll(".cat-btn").forEach((b) => {
+          const isActive = b.dataset.cat === target;
+          b.className = isActive
+            ? "cat-btn w-full px-3 py-2 control-btn bg-[#1A1518] border border-[#FF7A1A]/40 text-[#EFF8FF] text-xs font-semibold flex items-center gap-2.5 text-left transition-colors"
+            : "cat-btn w-full px-3 py-2 control-btn border border-transparent text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518]/60 text-xs font-medium flex items-center gap-2.5 text-left transition-colors";
+          const icon = b.querySelector("svg, i");
+          if (icon) {
+            icon.classList.toggle("text-[#FF7A1A]", isActive);
+          }
+        });
+        document.querySelectorAll(".settings-panel").forEach((panel) => {
+          const show = panel.id === `panel-${target}`;
+          panel.classList.toggle("hidden", !show);
+          panel.classList.toggle("flex", show);
+        });
+      });
+    });
+
+    // Toggle switches
+    document.querySelectorAll(".toggle-switch").forEach((sw) => {
+      sw.addEventListener("click", () => {
+        const checked = sw.getAttribute("aria-checked") === "true";
+        const next = !checked;
+        sw.setAttribute("aria-checked", String(next));
+        const knob = sw.querySelector("span");
+        if (next) {
+          sw.className = "toggle-switch w-10 h-5 rounded-full bg-[#FF7A1A] p-0.5 transition-colors flex items-center justify-end shrink-0";
+          knob.className = "w-4 h-4 rounded-full bg-[#0A0809]";
+        } else {
+          sw.className = "toggle-switch w-10 h-5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.12)] p-0.5 transition-colors flex items-center justify-start shrink-0";
+          knob.className = "w-4 h-4 rounded-full bg-[#9E969A]";
+        }
+      });
+    });
+
+    // Eye toggle for API key
+    const apiInput = document.getElementById("apiKeyInput");
+    document.getElementById("btnToggleKey").addEventListener("click", () => {
+      apiInput.type = apiInput.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("btnTestKey").addEventListener("click", () => showToast("API key verified (24ms)"));
+    document.getElementById("btnSaveSettings").addEventListener("click", () => showToast("Workspace settings saved"));
+    document.getElementById("btnResetDefaults").addEventListener("click", () => showToast("Defaults restored"));
+    document.getElementById("btnClearCache").addEventListener("click", () => showToast("Cleared 14.2 MB cache"));
+    document.getElementById("btnExportBackup").addEventListener("click", () => showToast("Backup JSON prepared"));
+
+    lucide.createIcons();
+  </script>
+
+
+</body></html>

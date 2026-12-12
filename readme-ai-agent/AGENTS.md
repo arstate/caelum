@@ -1,6 +1,9 @@
 # AGENTS.md — Live State
 
-- **Status:** M5 Final Verified & Legacy Cleaned (Siap Load Unpacked)
-- **Current Stack (v2.0.0):** Rust (`Leptos 0.7` CSR -> WASM via `Trunk` + `wasm_init.js`) + Thin MV3 JS Bridge (`background.js`, `chrome_bridge.js`), self-contained di `extension-rust/`
-- **Design Direction:** macOS Rounded Glass Monochrome Dark (`#09090B` canvas, `rgba(24,24,27,0.72)` blur glass, hairline borders, zero emoji, zero `#6366f1`, responsive 320px+)
-- **Next Action:** Load unpacked `extension-rust/dist/` di `chrome://extensions`
+- **Status:** Desktop Fullscreen + Monochrome Nodes Mode Complete & Verified (Siap Load Unpacked)
+- **Current Stack (v2.2.0):** Rust (`Leptos 0.7` CSR -> WASM via `Trunk 0.22.2` + `wasm_init.js`) + Thin MV3 JS Bridge (`background.js`, `bg_flow.js`, `bg_trends.js`, `chrome_bridge.js`), self-contained di `extension-rust/`
+- **UI Modes:**
+  - Side Panel (`< 960px`): macOS Rounded Glass Monochrome Dark (`#09090B`) + Fullscreen button
+  - Desktop Fullscreen (`>= 960px`): 56px TopNavbar + 2-pane `.desktop-split` + 2-col `.desktop-settings-shell`
+  - Monochrome Nodes Mode (`ActiveTab::Nodes`): `#141414` 24px dot-grid, 16 `NodeKind`s, reactive SVG wires (`active_edges_reactive`), Kahn DAG runner, Auto-Frame scraping, & 6-tab `NodesSettingsModal`
+- **Next Action:** Run `PATH="$HOME/.cargo/bin:$PATH" bash build.sh` in `extension-rust/` & load unpacked `extension-rust/dist/` in `chrome://extensions`

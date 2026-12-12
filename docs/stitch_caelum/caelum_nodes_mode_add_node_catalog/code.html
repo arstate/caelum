@@ -1,0 +1,772 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caelum — Nodes Mode (Add Node &amp; Catalog)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #141414;
+      color: #F4F4F5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .dot-grid-canvas {
+      background-color: #141414;
+      background-image: radial-gradient(#262626 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+    .surface-toolbar {
+      background-color: #1A1A1C;
+      border: 1px solid #2A2A2D;
+    }
+    .surface-panel {
+      background-color: #1A1A1C;
+      border: 1px solid #2D2D31;
+      border-radius: 14px;
+    }
+    .surface-node {
+      background-color: #1E1E20;
+      border: 1px solid #2E2E32;
+      border-radius: 14px;
+    }
+    .surface-well {
+      background-color: #262629;
+      border: 1px solid #343438;
+    }
+    .port-circle-active {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: #252528;
+      border: 1.5px solid #3B82F6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #F4F4F5;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #2E2E32;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="h-[1024px] w-screen flex flex-col select-none" data-stitch-vh="h-[1024px]===h-screen">
+
+  <!-- 1. UNIFIED TOP APPLICATION BAR (56px) -->
+  <header class="h-[56px] shrink-0 px-5 border-b border-[rgba(255,255,255,0.09)] bg-[#0A0809] flex items-center justify-between gap-4 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-7 h-7 rounded-[8px] bg-[#1A1518] border border-[rgba(255,255,255,0.10)] flex items-center justify-center overflow-hidden shrink-0">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNhdENsb3NlR3JhZCIgeDE9IjEwJSIgeTE9IjEwJSIgeDI9IjkwJSIgeTI9IjkwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRkI4NzgiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjRkY3QTFBIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGRjAwNTUiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgoKICAgIDxtYXNrIGlkPSJjYXRDbG9zZUV5ZXMiPgogICAgICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0id2hpdGUiIC8+CiAgICAgIDwhLS0gQmlnIExlZnQgRXllIChPcGVuKSAtLT4KICAgICAgPGVsbGlwc2UgY3g9IjE2NCIgY3k9IjMwNCIgcng9IjQ0IiByeT0iNTAiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8IS0tIEJpZyBSaWdodCBFeWUgKEhhcHB5IFdpbmspIC0tPgogICAgICA8cGF0aCBkPSJNIDI5MiAzMTYgUSAzNDYgMjU0IDQwMCAzMTYiCiAgICAgICAgICAgIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICAgIDwvbWFzaz4KICA8L2RlZnM+CgogIDwhLS0gQ2xvc2UtdXAgTWluaW1hbCBDYXQgRWFycyArIEV5ZXMgU2lsaG91ZXR0ZSAtLT4KICA8cGF0aCBkPSIKICAgIE0gMjggMjkyCiAgICBDIDIwIDIwMiwgMzAgNzgsIDY2IDU2CiAgICBDIDEwMCAzNiwgMTUyIDk0LCAxOTIgMTM4CiAgICBDIDIzNCAxMjYsIDI3OCAxMjYsIDMyMCAxMzgKICAgIEMgMzYwIDk0LCA0MTIgMzYsIDQ0NiA1NgogICAgQyA0ODIgNzgsIDQ5MiAyMDIsIDQ4NCAyOTIKICAgIEMgNDkyIDM2OCwgNDY0IDQzMiwgMzk2IDQ1MAogICAgQyAzNDAgNDY0LCAxNzIgNDY0LCAxMTYgNDUwCiAgICBDIDQ4IDQzMiwgMjAgMzY4LCAyOCAyOTIKICAgIFoiCiAgICBmaWxsPSJ1cmwoI2NhdENsb3NlR3JhZCkiCiAgICBtYXNrPSJ1cmwoI2NhdENsb3NlRXllcykiIC8+CgogIDwhLS0gQm9sZCBDcmlzcCBDYXRjaGxpZ2h0IG9uIE9wZW4gRXllIC0tPgogIDxjaXJjbGUgY3g9IjE0OCIgY3k9IjI4MiIgcj0iMTUiIGZpbGw9IiNFRkY4RkYiIC8+Cjwvc3ZnPgo=" alt="Caelum Logo" class="w-6 h-6 object-contain">
+      </div>
+      <span class="text-[16px] font-semibold tracking-tight text-[#EFF8FF]">Caelum</span>
+      <span class="px-2 py-0.5 rounded-full bg-[#1A1518] border border-[rgba(255,255,255,0.09)] text-[10px] font-mono text-[#9E969A] tabular-nums">v2.2</span>
+    </div>
+
+    <nav aria-label="Workspace Mode" class="hidden md:flex items-center p-1 rounded-full bg-[#120F11] border border-[rgba(255,255,255,0.09)] gap-1">
+      <button type="button" class="px-4 py-1 rounded-full bg-[#FF7A1A] text-[#0A0809] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="network" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+        <span>Nodes</span>
+      </button>
+      <button type="button" class="px-4 py-1 rounded-full text-[#9E969A] hover:text-[#EFF8FF] hover:bg-[#1A1518] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="aperture" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Studio Mode</span>
+      </button>
+    </nav>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="zap" class="w-3.5 h-3.5 text-[#FF7A1A]" stroke-width="1.75"></i>
+        <span>Run</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="workflow" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Flows</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="history" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Runs</span>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="share-2" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Share</span>
+      </button>
+      <button type="button" title="Collapse to Side Panel" class="h-8 px-2.5 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="panel-right-close" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+        <span>Side Panel</span>
+      </button>
+      <button type="button" title="Settings" class="w-8 h-8 rounded-[10px] bg-[#120F11] border border-[rgba(255,255,255,0.09)] hover:bg-[#1A1518] text-[#9E969A] hover:text-[#EFF8FF] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. INFINITE DOT-GRID WORKSPACE -->
+  <main class="relative flex-1 w-full dot-grid-canvas overflow-hidden">
+
+    <!-- LEFT FLOATING VERTICAL TOOL RAIL (Add Node active = white circle with X) -->
+    <aside aria-label="Canvas Tools" class="absolute left-4 top-1/2 -translate-y-1/2 w-[44px] py-2 surface-toolbar rounded-full flex flex-col items-center gap-1.5 z-30">
+      <button type="button" title="Close Add Node (N)" class="w-8 h-8 rounded-full bg-[#F4F4F5] text-[#141414] flex items-center justify-center">
+        <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+      </button>
+      <button type="button" title="Select (V)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="mouse-pointer-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Pan (H)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="hand" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Cut Wire (X)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="scissors" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Frame (F)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="frame" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Comment (C)" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="message-square" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <div class="w-5 h-px bg-[#2A2A2D] my-0.5"></div>
+      <button type="button" title="Undo" class="w-8 h-8 rounded-full text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="undo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Redo" class="w-8 h-8 rounded-full text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="redo-2" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="Canvas Settings" class="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#262629] flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+    </aside>
+
+    <!-- 3. ADD NODE POPOVER (Left-docked, Magnific Spaces layout) -->
+    <section aria-label="Add Node Menu" class="absolute left-[72px] top-6 w-[280px] h-[756px] surface-panel flex flex-col overflow-hidden z-20">
+      <!-- Search -->
+      <div class="p-3 pb-2.5 border-b border-[#27272B]">
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-[#94949E] absolute left-3 pointer-events-none" stroke-width="1.75"></i>
+          <input id="add-node-search" type="text" placeholder="Search nodes, models, tools..." class="w-full h-9 pl-8 pr-3 rounded-[10px] bg-[#242428] border border-[#323237] text-[12px] text-[#F4F4F5] placeholder-[#94949E] focus:outline-none focus:border-[#3B82F6]">
+        </div>
+        <!-- Category Pills -->
+        <div id="category-pills" class="flex items-center gap-1.5 mt-2.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-cat="All" class="cat-pill px-2.5 py-1 rounded-full bg-[#F4F4F5] text-[#141414] text-[11px] font-semibold shrink-0">All</button>
+          <button type="button" data-cat="Capture" class="cat-pill px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[#A1A1AA] hover:text-[#F4F4F5] text-[11px] font-medium shrink-0">Capture</button>
+          <button type="button" data-cat="Prompt" class="cat-pill px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[#A1A1AA] hover:text-[#F4F4F5] text-[11px] font-medium shrink-0">Prompt</button>
+          <button type="button" data-cat="Image" class="cat-pill px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[#A1A1AA] hover:text-[#F4F4F5] text-[11px] font-medium shrink-0">Image</button>
+          <button type="button" data-cat="Video" class="cat-pill px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[#A1A1AA] hover:text-[#F4F4F5] text-[11px] font-medium shrink-0">Video</button>
+          <button type="button" data-cat="Utilities" class="cat-pill px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[#A1A1AA] hover:text-[#F4F4F5] text-[11px] font-medium shrink-0">Utilities</button>
+          <button type="button" data-cat="Export" class="cat-pill px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[#A1A1AA] hover:text-[#F4F4F5] text-[11px] font-medium shrink-0">Export</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Node List -->
+      <div id="add-node-list" class="flex-1 overflow-y-auto thin-scroll p-2.5 space-y-3">
+        <!-- MEDIA / CAPTURE -->
+        <div data-group="Capture">
+          <div class="flex items-center justify-between px-2 pb-1.5">
+            <span class="text-[10px] font-semibold tracking-wider uppercase text-[#94949E]">Capture &amp; Media</span>
+            <span class="text-[11px] text-[#94949E] hover:text-[#F4F4F5] cursor-pointer">More</span>
+          </div>
+          <div class="space-y-0.5">
+            <button type="button" data-node-key="upload" data-cat="Capture" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#252529] border border-[#343438] flex items-center justify-center text-[#A1A1AA] shrink-0">
+                  <i data-lucide="upload" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Image Upload</div>
+                  <div class="text-[10px] text-[#94949E]">Local / Clipboard / Drag</div>
+                </div>
+              </div>
+              <i data-lucide="pin" class="w-3 h-3 text-[#52525B] opacity-0 group-hover:opacity-100 shrink-0" stroke-width="1.5"></i>
+            </button>
+
+            <button type="button" data-node-key="scrape" data-cat="Capture" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#252529] border border-[#343438] flex items-center justify-center text-[#38BDF8] shrink-0">
+                  <i data-lucide="scan-search" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Tab Scrape</div>
+                  <div class="text-[10px] text-[#94949E]">Active tab multi-thumb</div>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-node-key="trends" data-cat="Capture" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] bg-[#26262B] border border-[#3A3A40] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#2A1D12] border border-[#FF7A1A]/40 flex items-center justify-center text-[#FF7A1A] shrink-0">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Trends Radar</div>
+                  <div class="text-[10px] text-[#9E969A]">Adobe Stock / Shutterstock</div>
+                </div>
+              </div>
+              <span class="px-1.5 py-0.5 rounded bg-[#FF7A1A]/15 text-[#FF7A1A] text-[9px] font-semibold">Live</span>
+            </button>
+
+            <button type="button" data-node-key="assets" data-cat="Capture" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#252529] border border-[#343438] flex items-center justify-center text-[#A1A1AA] shrink-0">
+                  <i data-lucide="folder-heart" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Assets Library</div>
+                  <div class="text-[10px] text-[#94949E]">Reusable project media</div>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- NODES -->
+        <div data-group="Nodes">
+          <div class="flex items-center justify-between px-2 pb-1.5">
+            <span class="text-[10px] font-semibold tracking-wider uppercase text-[#94949E]">Nodes</span>
+            <span class="text-[11px] text-[#94949E] hover:text-[#F4F4F5] cursor-pointer">More</span>
+          </div>
+          <div class="space-y-0.5">
+            <button type="button" data-node-key="flow-image" data-cat="Image" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#1E2538] border border-[#3B82F6]/40 flex items-center justify-center text-[#60A5FA] shrink-0">
+                  <i data-lucide="image" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Google Flow Image</div>
+                  <div class="text-[10px] text-[#94949E]">Nano Banana 2 · Imagen 3</div>
+                </div>
+              </div>
+              <i data-lucide="pin" class="w-3 h-3 text-[#94949E] shrink-0" stroke-width="1.5"></i>
+            </button>
+
+            <button type="button" data-node-key="flow-video" data-cat="Video" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#152B23] border border-[#10B981]/40 flex items-center justify-center text-[#34D399] shrink-0">
+                  <i data-lucide="video" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Google Flow Video</div>
+                  <div class="text-[10px] text-[#94949E]">Veo 3.1 · Start/End Frame</div>
+                </div>
+              </div>
+              <span class="px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#34D399] text-[9px] font-semibold">New</span>
+            </button>
+
+            <button type="button" data-node-key="prompt-studio" data-cat="Prompt" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#252035] border border-[#8B5CF6]/40 flex items-center justify-center text-[#A78BFA] shrink-0">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Prompt Studio 8-Layer</div>
+                  <div class="text-[10px] text-[#94949E]">Forensic POS + NEG + Style</div>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-node-key="magic" data-cat="Prompt" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#252035] border border-[#8B5CF6]/40 flex items-center justify-center text-[#C084FC] shrink-0">
+                  <i data-lucide="wand-2" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Magic Batch Expander</div>
+                  <div class="text-[10px] text-[#94949E]">1 idea → 4–10 variations</div>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-node-key="text" data-cat="Prompt" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#252529] border border-[#343438] flex items-center justify-center text-[#A78BFA] shrink-0">
+                  <i data-lucide="type" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Text / Note</div>
+                  <div class="text-[10px] text-[#94949E]">Raw prompt or brief</div>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-node-key="list" data-cat="Utilities" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#2B2514] border border-[#F59E0B]/40 flex items-center justify-center text-[#FBBF24] shrink-0">
+                  <i data-lucide="list" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">List Splitter</div>
+                  <div class="text-[10px] text-[#94949E]">Batch array fan-out</div>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-node-key="upscaler" data-cat="Image" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#1E2538] border border-[#3B82F6]/40 flex items-center justify-center text-[#60A5FA] shrink-0">
+                  <i data-lucide="maximize-2" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Image Upscaler</div>
+                  <div class="text-[10px] text-[#94949E]">2x / 4x UltraSharp · 4096px</div>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-node-key="stock-meta" data-cat="Export" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#2D1A1E] border border-[#F43F5E]/40 flex items-center justify-center text-[#FB7185] shrink-0">
+                  <i data-lucide="tags" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Adobe Stock Metadata</div>
+                  <div class="text-[10px] text-[#94949E]">Title + 35 Tags + CSV</div>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" data-node-key="auto-dl" data-cat="Export" class="add-node-item w-full flex items-center justify-between px-2 py-2 rounded-[10px] hover:bg-[#242428] text-left group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-[8px] bg-[#152B23] border border-[#10B981]/40 flex items-center justify-center text-[#34D399] shrink-0">
+                  <i data-lucide="download" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[12px] font-medium text-[#F4F4F5] truncate">Flow Queue &amp; Download</div>
+                  <div class="text-[10px] text-[#94949E]">Auto-save Caelum_Exports</div>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Shortcuts & See All -->
+      <div class="px-3 py-2.5 border-t border-[#27272B] bg-[#161618] flex items-center justify-between text-[10px] text-[#94949E]">
+        <div class="flex items-center gap-2">
+          <span><kbd class="px-1 py-0.5 rounded bg-[#242428] border border-[#343438] text-[#D4D4D8] font-mono">N</kbd> Open</span>
+          <span><kbd class="px-1 py-0.5 rounded bg-[#242428] border border-[#343438] text-[#D4D4D8] font-mono">↑↓</kbd> Nav</span>
+          <span><kbd class="px-1 py-0.5 rounded bg-[#242428] border border-[#343438] text-[#D4D4D8] font-mono">↵</kbd> Insert</span>
+        </div>
+        <span class="px-2 py-0.5 rounded bg-[#242428] border border-[#343438] text-[#F4F4F5] font-medium">See All</span>
+      </div>
+    </section>
+
+    <!-- 4. HOVER PREVIEW CARD (Attached to right of Add Node Popover) -->
+    <aside id="hover-preview-card" aria-label="Node Details Preview" class="absolute left-[360px] top-[168px] w-[216px] surface-panel p-3.5 z-20">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <div id="preview-icon-box" class="w-8 h-8 rounded-[9px] bg-[#2A1D12] border border-[#FF7A1A]/40 flex items-center justify-center text-[#FF7A1A] shrink-0">
+          <i data-lucide="trending-up" class="w-4 h-4" stroke-width="1.75"></i>
+        </div>
+        <div>
+          <div id="preview-title" class="text-[13px] font-semibold text-[#F4F4F5]">Trends Radar</div>
+          <div id="preview-cat" class="text-[10px] text-[#9E969A]">Capture · bg_trends.js</div>
+        </div>
+      </div>
+      <p id="preview-desc" class="text-[11px] leading-[1.5] text-[#A1A1AA] mb-3">
+        Scrapes live commercial trends from Adobe Stock &amp; Shutterstock. Outputs both prompt tags and visual reference thumbnails.
+      </p>
+      <div class="pt-2.5 border-t border-[#27272B] space-y-1.5">
+        <div class="flex items-center justify-between text-[10px]">
+          <span class="text-[#94949E]">Inputs</span>
+          <span id="preview-inputs" class="font-mono text-[#D4D4D8]">Keyword / Source</span>
+        </div>
+        <div class="flex items-center justify-between text-[10px]">
+          <span class="text-[#94949E]">Outputs</span>
+          <span id="preview-outputs" class="font-mono text-[#FF7A1A]">Text + Image</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 5. WIRE-DROP QUICK ADD DEMO (Top-Right Canvas Area) -->
+    <!-- Dashed Bezier Wire SVG -->
+    <svg class="absolute inset-0 w-full h-full pointer-events-none z-10">
+      <path d="M 804 98 C 844 98, 840 144, 880 144" fill="none" stroke="#3B82F6" stroke-width="1.75" stroke-dasharray="5 5"></path>
+      <circle cx="880" cy="144" r="4" fill="#3B82F6"></circle>
+    </svg>
+
+    <!-- Source Node: Image Upload #1 -->
+    <div class="absolute left-[592px] top-[24px] w-[212px] surface-node z-10">
+      <div class="flex items-center justify-between px-3 py-2 border-b border-[#2A2A2E]">
+        <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#D4D4D8]">
+          <i data-lucide="image" class="w-3.5 h-3.5 text-[#A1A1AA]" stroke-width="1.5"></i>
+          <span>Image Upload #1</span>
+        </div>
+        <span class="text-[10px] font-mono text-[#94949E]">1024×1024</span>
+      </div>
+      <div class="p-2.5">
+        <div class="h-[112px] rounded-[10px] overflow-hidden bg-[#141416] border border-[#2C2C30]">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCiNK2t1YSOo62lDoc4_2KTh0dYXZxPSAl0vFVYnBm6PCDFIBp6GzOVpNIUxmzpgNZUt9MFjbOhBiUhFuqJQEgLBjE_GJiL8bYk-4pVEalhX22uNuDmpWtoOF76VsrEE2FKpl4j7xrfVjKyBXoFMEcKqwvmzP3eMx1JbbKksHeCz42n-uY-KBSUHgOsOsRi67x4o_9qZUzvb0fzAmsS65MR5-tD60VFVpyo80au2095T80pnNr_lg" alt="Ceramic Reference" class="w-full h-full object-cover">
+        </div>
+      </div>
+      <!-- Active Outgoing Port at (804, 98) -->
+      <div class="port-circle-active absolute -right-[14px] top-[60px]">
+        <i data-lucide="image" class="w-3.5 h-3.5 text-[#60A5FA]" stroke-width="1.75"></i>
+      </div>
+    </div>
+
+    <!-- Wire-Drop Quick Add Popover (appears at end of dragged wire) -->
+    <section aria-label="Wire-Drop Quick Add" class="absolute left-[888px] top-[24px] w-[248px] surface-panel p-2.5 z-20">
+      <div class="flex items-center justify-between px-1 pb-2">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-[#60A5FA]">Connect to Node</span>
+        <span class="text-[10px] font-mono text-[#94949E]">IMG →</span>
+      </div>
+      <div class="relative flex items-center mb-2">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-[#94949E] absolute left-2.5 pointer-events-none" stroke-width="1.75"></i>
+        <input type="text" value placeholder="Search compatible..." class="w-full h-8 pl-8 pr-2.5 rounded-[8px] bg-[#242428] border border-[#323237] text-[11px] text-[#F4F4F5] placeholder-[#94949E] focus:outline-none focus:border-[#3B82F6]">
+      </div>
+      <div class="space-y-0.5 text-[11px]">
+        <div class="flex items-center justify-between px-2 py-1.5 rounded-[8px] bg-[#26262C] text-[#F4F4F5] font-medium">
+          <span class="flex items-center gap-2"><i data-lucide="image" class="w-3.5 h-3.5 text-[#60A5FA]"></i> Google Flow Image</span>
+          <span class="text-[9px] font-mono text-[#94949E]">Ref</span>
+        </div>
+        <div class="flex items-center justify-between px-2 py-1.5 rounded-[8px] hover:bg-[#242428] text-[#D4D4D8]">
+          <span class="flex items-center gap-2"><i data-lucide="video" class="w-3.5 h-3.5 text-[#34D399]"></i> Google Flow Video</span>
+          <span class="text-[9px] font-mono text-[#94949E]">Start</span>
+        </div>
+        <div class="flex items-center justify-between px-2 py-1.5 rounded-[8px] hover:bg-[#242428] text-[#D4D4D8]">
+          <span class="flex items-center gap-2"><i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#60A5FA]"></i> Image Upscaler</span>
+          <span class="text-[9px] font-mono text-[#94949E]">2x/4x</span>
+        </div>
+        <div class="flex items-center justify-between px-2 py-1.5 rounded-[8px] hover:bg-[#242428] text-[#D4D4D8]">
+          <span class="flex items-center gap-2"><i data-lucide="layers" class="w-3.5 h-3.5 text-[#A78BFA]"></i> Image Variations</span>
+          <span class="text-[9px] font-mono text-[#94949E]">Restyle</span>
+        </div>
+        <div class="flex items-center justify-between px-2 py-1.5 rounded-[8px] hover:bg-[#242428] text-[#D4D4D8]">
+          <span class="flex items-center gap-2"><i data-lucide="tags" class="w-3.5 h-3.5 text-[#FB7185]"></i> Adobe Stock Metadata</span>
+          <span class="text-[9px] font-mono text-[#94949E]">Tags</span>
+        </div>
+      </div>
+      <div class="mt-2 pt-2 border-t border-[#27272B] flex items-center justify-between px-1 text-[10px] text-[#94949E]">
+        <span>↑↓ Navigate</span>
+        <span>↵ Insert &amp; Wire</span>
+      </div>
+    </section>
+
+    <!-- 6. FULL CATALOG MODAL ("SEE ALL CAELUM NODES", Bottom-Right Area) -->
+    <section aria-label="All Caelum Nodes Catalog" class="absolute left-[592px] top-[336px] w-[664px] h-[444px] surface-panel flex flex-col overflow-hidden z-20">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-[#27272B] bg-[#161618] flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-[8px] bg-[#242428] border border-[#343438] flex items-center justify-center text-[#FF7A1A]">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+          </div>
+          <div>
+            <h2 class="text-[13px] font-semibold text-[#F4F4F5] leading-tight">All Caelum Nodes Catalog</h2>
+            <p class="text-[11px] text-[#94949E]">16 nodes covering Studio, Magic, Flow, Trends, Scrape, Upscale &amp; Stock Export</p>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[10px] font-mono text-[#A1A1AA]">See All View</span>
+      </div>
+
+      <!-- 3-Column Categorized Catalog Grid -->
+      <div class="flex-1 overflow-y-auto thin-scroll p-4 grid grid-cols-3 gap-3 content-start">
+
+        <!-- Column 1: Capture & Prompt -->
+        <div class="space-y-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-[#94949E] px-1">Capture &amp; Input</div>
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#3B82F6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Image Upload</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#2C2C32] text-[#A1A1AA]">OUT: Img</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Drag/drop, clipboard paste, or file picker for visual refs.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#3B82F6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Tab Scrape</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#182935] text-[#38BDF8]">OUT: Batch</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Extract active browser tab images with All / Clear queue.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#FF7A1A] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Trends Radar</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#2A1D12] text-[#FF7A1A]">Txt + Img</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Live Adobe Stock &amp; Shutterstock trend scraper.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#3B82F6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Assets Library</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#2C2C32] text-[#A1A1AA]">OUT: Img</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Saved project assets &amp; reusable brand references.</p>
+          </div>
+        </div>
+
+        <!-- Column 2: Prompt, Magic & Utilities -->
+        <div class="space-y-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-[#94949E] px-1">Prompt &amp; Utilities</div>
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#8B5CF6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Prompt Studio 8L</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#252035] text-[#A78BFA]">POS + NEG</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">8-layer forensic prompt builder with Enhance &amp; style preset.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#8B5CF6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Magic Expander</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#252035] text-[#C084FC]">OUT: List</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Expand 1 keyword into 4–10 forensic prompt variations.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#F59E0B] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">List Splitter</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#2B2514] text-[#FBBF24]">Fan-Out</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Split prompt/tag arrays into parallel Flow generator runs.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#3B82F6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Text · Frame · Pin</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#2C2C32] text-[#A1A1AA]">Canvas</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Plain text notes, stage group frames (F), and comments (C).</p>
+          </div>
+        </div>
+
+        <!-- Column 3: Flow Generation & Stock Export -->
+        <div class="space-y-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-[#94949E] px-1">Flow &amp; Stock Export</div>
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#3B82F6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Flow Image Gen</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#1E2538] text-[#60A5FA]">Nano / Im3</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Multi-ref strip, aspect ratio, 1K/2K, batch x1–x4 worker.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#10B981] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Flow Video Gen</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#152B23] text-[#34D399]">Veo 3.1</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">Start/End frame, Video/Audio ports, 5s–15s, Sound toggle.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#3B82F6] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Upscaler &amp; Editor</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#1E2538] text-[#60A5FA]">2x / 4x</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">UltraSharp 4096px upscale &amp; image restyle variations.</p>
+          </div>
+
+          <div class="p-2.5 rounded-[10px] bg-[#222226] border border-[#2F2F35] hover:border-[#F43F5E] transition-colors">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-semibold text-[#F4F4F5]">Stock Meta + Auto-DL</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#2D1A1E] text-[#FB7185]">CSV / ZIP</span>
+            </div>
+            <p class="text-[10px] text-[#9E969A] leading-relaxed">35 commercial keywords + auto-save to Caelum_Exports.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 7. BOTTOM BAR CONTROLS -->
+    <div class="absolute left-4 bottom-4 z-30">
+      <button type="button" class="h-8 px-3 rounded-[10px] surface-toolbar text-[12px] font-medium text-[#E4E4E7] inline-flex items-center gap-2 hover:bg-[#242428]">
+        <span>Page 1</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#94949E]" stroke-width="1.75"></i>
+      </button>
+    </div>
+
+    <div class="absolute right-4 bottom-4 flex items-center gap-1.5 z-30">
+      <button type="button" title="View Options" class="h-8 w-8 rounded-[10px] surface-toolbar text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center">
+        <i data-lucide="eye" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" title="MiniMap" class="h-8 w-8 rounded-[10px] surface-toolbar text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-center">
+        <i data-lucide="map" class="w-3.5 h-3.5" stroke-width="1.5"></i>
+      </button>
+      <button type="button" class="h-8 px-2.5 rounded-[10px] surface-toolbar text-[11px] font-mono text-[#D4D4D8] inline-flex items-center gap-1.5 hover:bg-[#242428]">
+        <span>100%</span>
+        <i data-lucide="chevron-down" class="w-3 h-3 text-[#71717A]" stroke-width="1.75"></i>
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    const NODE_DETAILS = {
+      'upload': {
+        title: 'Image Upload',
+        cat: 'Capture · Local Media',
+        desc: 'Upload local images via drag & drop, clipboard paste, or file picker to feed into prompts or Flow generators.',
+        inputs: 'Local File / Paste',
+        outputs: 'Image'
+      },
+      'scrape': {
+        title: 'Tab Scrape',
+        cat: 'Capture · scrapeImages',
+        desc: 'Scrapes high-res images from the active browser tab with a multi-thumbnail queue and All / Clear selection.',
+        inputs: 'Active Browser Tab',
+        outputs: 'Image Batch'
+      },
+      'trends': {
+        title: 'Trends Radar',
+        cat: 'Capture · bg_trends.js',
+        desc: 'Scrapes live commercial trends from Adobe Stock & Shutterstock. Outputs both prompt tags and visual reference thumbnails.',
+        inputs: 'Keyword / Source',
+        outputs: 'Text + Image'
+      },
+      'assets': {
+        title: 'Assets Library',
+        cat: 'Capture · Project Assets',
+        desc: 'Browse and reuse previously uploaded or generated Caelum assets across any node pipeline.',
+        inputs: 'Library Filter',
+        outputs: 'Image'
+      },
+      'flow-image': {
+        title: 'Google Flow Image',
+        cat: 'Image · bg_flow.js',
+        desc: 'Runs Nano Banana 2 or Imagen 3 with multi-reference strips, aspect ratio control, 1K/2K output, and x1–x4 batching.',
+        inputs: 'Text, Ref, List',
+        outputs: 'Image (x1–x4)'
+      },
+      'flow-video': {
+        title: 'Google Flow Video',
+        cat: 'Video · Veo 3.1',
+        desc: 'Generates AI video using Start Frame, End Frame, Reference Video, and Audio ports with duration and sound toggles.',
+        inputs: 'Txt, Start, End, Aud',
+        outputs: 'Video (MP4)'
+      },
+      'prompt-studio': {
+        title: 'Prompt Studio 8-Layer',
+        cat: 'Prompt · Forensic Builder',
+        desc: 'Structured 8-layer Positive & Negative prompt editor with Style Preset matching and one-click Enhance.',
+        inputs: 'Image / Text',
+        outputs: 'POS + NEG Prompt'
+      },
+      'magic': {
+        title: 'Magic Batch Expander',
+        cat: 'Prompt · Batch AI',
+        desc: 'Transforms a single keyword or brief into 4–10 distinct forensic prompt variations ready for List fan-out.',
+        inputs: 'Seed Idea / Text',
+        outputs: 'List (Prompts)'
+      },
+      'text': {
+        title: 'Text / Note',
+        cat: 'Prompt · Raw Snippet',
+        desc: 'Lightweight plain-text node for raw prompts, brief notes, or reusable style snippets.',
+        inputs: 'Optional Text',
+        outputs: 'Text'
+      },
+      'list': {
+        title: 'List Splitter',
+        cat: 'Utilities · Fan-Out',
+        desc: 'Holds an array of prompts or tags from Magic or Trends and dispatches each item to connected Flow workers.',
+        inputs: 'Array / List',
+        outputs: 'Stream Items'
+      },
+      'upscaler': {
+        title: 'Image Upscaler',
+        cat: 'Image · UltraSharp',
+        desc: 'Upscales Flow outputs 2x or 4x up to 4096×4096 with crisp micro-texture preservation.',
+        inputs: 'Image',
+        outputs: 'Hi-Res Image'
+      },
+      'stock-meta': {
+        title: 'Adobe Stock Metadata',
+        cat: 'Export · Commercial',
+        desc: 'Auto-generates commercial Stock Title, 12–35 ranked keywords, and category with Copy All & CSV export.',
+        inputs: 'Image / Prompt',
+        outputs: 'Title, Tags, CSV'
+      },
+      'auto-dl': {
+        title: 'Flow Queue & Download',
+        cat: 'Export · Worker',
+        desc: 'Monitors background Flow queue progress and auto-saves finished outputs to Downloads/Caelum_Exports/.',
+        inputs: 'Image / Video / CSV',
+        outputs: 'Saved Files'
+      }
+    };
+
+    const items = document.querySelectorAll('.add-node-item');
+    const pills = document.querySelectorAll('.cat-pill');
+    const searchInput = document.getElementById('add-node-search');
+    const previewTitle = document.getElementById('preview-title');
+    const previewCat = document.getElementById('preview-cat');
+    const previewDesc = document.getElementById('preview-desc');
+    const previewInputs = document.getElementById('preview-inputs');
+    const previewOutputs = document.getElementById('preview-outputs');
+
+    let activeCat = 'All';
+
+    function filterItems() {
+      const q = (searchInput.value || '').toLowerCase().trim();
+      items.forEach(btn => {
+        const cat = btn.dataset.cat;
+        const text = btn.textContent.toLowerCase();
+        const matchCat = activeCat === 'All' || cat === activeCat;
+        const matchQ = !q || text.includes(q);
+        btn.style.display = (matchCat && matchQ) ? 'flex' : 'none';
+      });
+    }
+
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeCat = pill.dataset.cat;
+        pills.forEach(p => {
+          p.className = 'cat-pill px-2.5 py-1 rounded-full bg-[#242428] border border-[#323237] text-[#A1A1AA] hover:text-[#F4F4F5] text-[11px] font-medium shrink-0';
+        });
+        pill.className = 'cat-pill px-2.5 py-1 rounded-full bg-[#F4F4F5] text-[#141414] text-[11px] font-semibold shrink-0';
+        filterItems();
+      });
+    });
+
+    searchInput.addEventListener('input', filterItems);
+
+    items.forEach(btn => {
+      btn.addEventListener('mouseenter', () => {
+        const key = btn.dataset.nodeKey;
+        const data = NODE_DETAILS[key];
+        if (!data) return;
+        previewTitle.textContent = data.title;
+        previewCat.textContent = data.cat;
+        previewDesc.textContent = data.desc;
+        previewInputs.textContent = data.inputs;
+        previewOutputs.textContent = data.outputs;
+      });
+    });
+  </script>
+
+
+</body></html>

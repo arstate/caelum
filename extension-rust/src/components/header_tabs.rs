@@ -1,10 +1,21 @@
 use leptos::prelude::*;
+use wasm_bindgen_futures::spawn_local;
 
+use crate::bridge::{close_current_tab, open_fullscreen_tab};
 use crate::state::{is_valid_flow_project_url, ActiveTab, AppState};
 
 #[component]
 pub fn TopNavbar(state: AppState) -> impl IntoView {
     let tab = state.active_tab;
+    let toggle_nodes_drawer = move |kind: &'static str| {
+        state.nodes_drawer.update(|cur| {
+            if cur.as_deref() == Some(kind) {
+                *cur = None;
+            } else {
+                *cur = Some(kind.to_string());
+            }
+        });
+    };
 
     view! {
         <header class="top-navbar">
@@ -30,9 +41,119 @@ pub fn TopNavbar(state: AppState) -> impl IntoView {
                     <circle cx="148" cy="282" r="15" fill="#EFF8FF" />
                 </svg>
                 <h1 class="brand-title">"Caelum"</h1>
+                <span class="brand-version-pill mono-xs tabular-nums">"v2.2"</span>
             </div>
 
+            <Show when=move || tab.get() == ActiveTab::Nodes>
+                <nav class="nodes-mode-switcher" aria-label="Workspace Mode">
+                    <div class="nodes-mode-pill-track" role="tablist">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected="true"
+                            class="nodes-mode-tab active"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="16" y="16" width="6" height="6" rx="1"></rect>
+                                <rect x="2" y="16" width="6" height="6" rx="1"></rect>
+                                <rect x="9" y="2" width="6" height="6" rx="1"></rect>
+                                <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path>
+                                <path d="M12 12V8"></path>
+                            </svg>
+                            <span>"Nodes"</span>
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            class="nodes-mode-tab"
+                            on:click=move |_| {
+                                let target = state.last_desktop_tab.get_untracked();
+                                let next = if matches!(target, ActiveTab::Nodes | ActiveTab::Settings) {
+                                    ActiveTab::Studio
+                                } else {
+                                    target
+                                };
+                                tab.set(next);
+                            }
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="m14.31 8 5.74 9.94"></path>
+                                <path d="M9.69 8h11.48"></path>
+                                <path d="m7.38 12 5.74-9.94"></path>
+                                <path d="M9.69 16 3.95 6.06"></path>
+                                <path d="M14.31 16H2.83"></path>
+                                <path d="m16.62 12-5.74 9.94"></path>
+                            </svg>
+                            <span>"Studio Mode"</span>
+                        </button>
+                    </div>
+                </nav>
+            </Show>
+
             <div class="header-actions">
+                <Show when=move || tab.get() == ActiveTab::Nodes>
+                    <div class="nodes-top-actions">
+                        <button
+                            type="button"
+                            class="nodes-top-btn run-cta"
+                            disabled=move || state.nodes_running.get()
+                            title="Run entire DAG pipeline"
+                            on:click=move |_| state.nodes_run_seq.update(|n| *n = n.saturating_add(1))
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                            </svg>
+                            <span>{move || if state.nodes_running.get() { "Running..." } else { "Run" }}</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class=move || if state.nodes_drawer.get().as_deref() == Some("flows") { "nodes-top-btn active" } else { "nodes-top-btn" }
+                            title="Saved Flows & Templates"
+                            on:click=move |_| toggle_nodes_drawer("flows")
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"></path>
+                                <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"></path>
+                                <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"></path>
+                            </svg>
+                            <span>"Flows"</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class=move || if state.nodes_drawer.get().as_deref() == Some("runs") { "nodes-top-btn active" } else { "nodes-top-btn" }
+                            title="Pipeline History & Runs"
+                            on:click=move |_| toggle_nodes_drawer("runs")
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                                <path d="M12 7v5l4 2"></path>
+                            </svg>
+                            <span>"Runs"</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class=move || if state.nodes_drawer.get().as_deref() == Some("share") { "nodes-top-btn active" } else { "nodes-top-btn" }
+                            title="Share & Export Flow JSON"
+                            on:click=move |_| toggle_nodes_drawer("share")
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="18" cy="5" r="3"></circle>
+                                <circle cx="6" cy="12" r="3"></circle>
+                                <circle cx="18" cy="19" r="3"></circle>
+                                <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line>
+                                <line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>
+                            </svg>
+                            <span>"Share"</span>
+                        </button>
+                    </div>
+                </Show>
+
                 <Show when=move || tab.get() == ActiveTab::Flow>
                     {move || {
                         let linked = is_valid_flow_project_url(&state.flow_project_url.get());
@@ -54,20 +175,72 @@ pub fn TopNavbar(state: AppState) -> impl IntoView {
 
                 <button
                     type="button"
+                    id="caelum-fullscreen-btn"
+                    class="dock-item settings-dock-btn"
+                    aria-label="Open Fullscreen Tab"
+                    title="Open Fullscreen Tab / Close Tab"
+                    on:click=move |_| {
+                        let is_wide = web_sys::window()
+                            .and_then(|w| w.inner_width().ok())
+                            .and_then(|v| v.as_f64())
+                            .map(|w| w >= 960.0)
+                            .unwrap_or(false);
+                        spawn_local(async move {
+                            if is_wide {
+                                let _ = close_current_tab().await;
+                            } else {
+                                let _ = open_fullscreen_tab().await;
+                            }
+                        });
+                    }
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                    <span class="dock-label-wrap"><span class="dock-label">"Fullscreen"</span></span>
+                </button>
+
+                <button
+                    type="button"
                     role="tab"
                     aria-label="Settings"
                     title="Settings"
-                    aria-selected=move || if tab.get() == ActiveTab::Settings { "true" } else { "false" }
+                    aria-selected=move || {
+                        if tab.get() == ActiveTab::Settings
+                            || (tab.get() == ActiveTab::Nodes
+                                && state.nodes_drawer.get().as_deref() == Some("settings"))
+                        {
+                            "true"
+                        } else {
+                            "false"
+                        }
+                    }
                     class=move || {
-                        if tab.get() == ActiveTab::Settings {
+                        let is_active = tab.get() == ActiveTab::Settings
+                            || (tab.get() == ActiveTab::Nodes
+                                && state.nodes_drawer.get().as_deref() == Some("settings"));
+                        if is_active {
                             "dock-item settings-dock-btn active"
                         } else {
                             "dock-item settings-dock-btn"
                         }
                     }
                     on:click=move |_| {
+                        if tab.get_untracked() == ActiveTab::Nodes {
+                            toggle_nodes_drawer("settings");
+                            return;
+                        }
                         if tab.get_untracked() == ActiveTab::Settings {
-                            tab.set(ActiveTab::Studio);
+                            let target = state.last_desktop_tab.get_untracked();
+                            let next = if matches!(target, ActiveTab::Nodes | ActiveTab::Settings) {
+                                ActiveTab::Studio
+                            } else {
+                                target
+                            };
+                            tab.set(next);
                         } else {
                             tab.set(ActiveTab::Settings);
                         }
@@ -91,6 +264,25 @@ pub fn BottomDock(state: AppState) -> impl IntoView {
     view! {
         <nav class="dock-wrap" aria-label="Prompt Studio tabs">
             <div class="frosted-bar dock-bar" role="tablist">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-label="Nodes"
+                    title="Nodes"
+                    aria-selected=move || if tab.get() == ActiveTab::Nodes { "true" } else { "false" }
+                    class=move || if tab.get() == ActiveTab::Nodes { "dock-item active" } else { "dock-item" }
+                    on:click=move |_| tab.set(ActiveTab::Nodes)
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="16" y="16" width="6" height="6" rx="1"></rect>
+                        <rect x="2" y="16" width="6" height="6" rx="1"></rect>
+                        <rect x="9" y="2" width="6" height="6" rx="1"></rect>
+                        <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path>
+                        <path d="M12 12V8"></path>
+                    </svg>
+                    <span class="dock-label-wrap"><span class="dock-label">"Nodes"</span></span>
+                </button>
+
                 <button
                     type="button"
                     role="tab"

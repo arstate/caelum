@@ -16,8 +16,8 @@
   --accent-ice: #EFF8FF;
   --accent-ink: #0D0303;
   --status-error: #FF4D79;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
 }
 
 *, *::before, *::after {
@@ -318,6 +318,20 @@ body.velaris-off .ambient-orbs {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.desktop-left-rail,
+.desktop-right-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.desktop-empty-stage {
+  align-items: center;
+  text-align: center;
+  padding: 20px 16px;
 }
 
 @keyframes fadeSlideUp {

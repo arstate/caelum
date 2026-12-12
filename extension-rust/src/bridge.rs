@@ -67,6 +67,15 @@ extern "C" {
     #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = openExternalUrl)]
     fn js_open_external_url(url: &str) -> Promise;
 
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = openFullscreenTab)]
+    fn js_open_fullscreen_tab() -> Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = closeCurrentTab)]
+    fn js_close_current_tab() -> Promise;
+
+    #[wasm_bindgen(js_namespace = ["window", "__extBridge"], js_name = downloadFile)]
+    fn js_download_file(url: &str, filename: &str) -> Promise;
+
     #[wasm_bindgen(js_name = __setVelarisBgEnabled)]
     fn js_set_velaris_bg_enabled(enabled: bool);
 
@@ -241,4 +250,27 @@ pub async fn open_external_url(url: &str) -> Result<(), String> {
         .await
         .map_err(err_str)?;
     Ok(())
+}
+
+pub async fn open_fullscreen_tab() -> Result<bool, String> {
+    let val = JsFuture::from(js_open_fullscreen_tab())
+        .await
+        .map_err(err_str)?;
+    Ok(val.as_bool().unwrap_or(false))
+}
+
+#[allow(dead_code)]
+pub async fn close_current_tab() -> Result<bool, String> {
+    let val = JsFuture::from(js_close_current_tab())
+        .await
+        .map_err(err_str)?;
+    Ok(val.as_bool().unwrap_or(false))
+}
+
+#[allow(dead_code)]
+pub async fn download_file(url: &str, filename: &str) -> Result<String, String> {
+    let val = JsFuture::from(js_download_file(url, filename))
+        .await
+        .map_err(err_str)?;
+    Ok(val.as_string().unwrap_or_default())
 }

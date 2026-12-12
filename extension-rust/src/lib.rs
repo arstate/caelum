@@ -7,6 +7,7 @@ mod api;
 mod bridge;
 mod components;
 mod image_utils;
+mod nodes;
 mod prompt_engine;
 mod state;
 
@@ -18,6 +19,7 @@ use components::magic_tab::MagicTab;
 use components::settings_tab::SettingsTab;
 use components::studio_tab::StudioTab;
 use components::trends_tab::TrendsTab;
+use nodes::NodesWorkspace;
 use state::{
     ActiveTab, AppState, FlowBatch, HistoryEntry, PersistedHistoryPayload, PersistedSettings,
     FLOW_BATCHES_KEY, FLOW_PROJECT_URL_KEY, HISTORY_STORAGE_KEY,
@@ -133,6 +135,22 @@ fn App() -> impl IntoView {
         });
     });
 
+    // Track last desktop tab and sync body class for Nodes Mode
+    Effect::new(move |_| {
+        let current = state.active_tab.get();
+        if !matches!(current, ActiveTab::Nodes | ActiveTab::Settings) {
+            state.last_desktop_tab.set(current);
+        }
+        if let Some(body) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.body())
+        {
+            let _ = body
+                .class_list()
+                .toggle_with_force("nodes-mode-active", current == ActiveTab::Nodes);
+        }
+    });
+
     view! {
         // Ambient Obsidian-Crimson-Orange Radial Orbs
         <div class="ambient-orbs" aria-hidden="true">
@@ -145,6 +163,7 @@ fn App() -> impl IntoView {
 
             <main class="main-stage">
                 {move || match state.active_tab.get() {
+                    ActiveTab::Nodes => view! { <NodesWorkspace state=state /> }.into_any(),
                     ActiveTab::Studio => view! { <StudioTab state=state /> }.into_any(),
                     ActiveTab::Magic => view! { <MagicTab state=state /> }.into_any(),
                     ActiveTab::Flow => view! { <FlowTab state=state /> }.into_any(),
@@ -154,7 +173,9 @@ fn App() -> impl IntoView {
                 }}
             </main>
 
-            <BottomDock state=state />
+            <Show when=move || state.active_tab.get() != ActiveTab::Nodes>
+                <BottomDock state=state />
+            </Show>
 
             {move || state.toast.get().map(|(msg, is_err)| view! {
                 <div
